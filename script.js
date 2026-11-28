@@ -36601,8 +36601,24 @@ function libHTML() {
     </section>`;
   const depts = typeof MKT_DEPTS !== 'undefined' ? MKT_DEPTS.filter(d => base.some(r => r.dept === d.id)) : [];
   const circHTML = depts.length ? `<nav class="lib-circs" aria-label="מחלקות">${depts.map(d => `<button type="button" class="lib-circ" onclick="libDept('${d.id}')"><span><svg viewBox="0 0 64 64" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${(typeof DEPT_ART !== 'undefined' && (DEPT_ART[d.id] || DEPT_ART.other)) || ''}</svg></span><b>${escHtml(d.name)}</b></button>`).join('')}</nav>` : '';
+  const beegDeptsHTML = `<button type="button" class="beeg-pill${libF.dept === 'all' ? ' on' : ''}" onclick="libSet('dept','all')"><span class="beeg-pill-ico">✨</span><b>הכל</b></button>` + depts.map(d => `<button type="button" class="beeg-pill${libF.dept === d.id ? ' on' : ''}" onclick="libSet('dept','${artEsc(d.id)}')"><span class="beeg-pill-ico"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${(typeof DEPT_ART !== 'undefined' && (DEPT_ART[d.id] || DEPT_ART.other)) || ''}</svg></span><b>${escHtml(d.name)}</b></button>`).join('');
+  const beegTags = [
+    ['t:all', 'הכל', libF.type === 'all' && libF.sort === 'pop' && homeDateTab === 'all', `libF.sort='pop';homeDateTab='all';libSet('type','all')`],
+    ['s:new', 'חדש', libF.sort === 'new', `libSet('sort','new')`],
+    ['t:vid', 'סרטונים', libF.type === 'vid', `libSet('type','${libF.type === 'vid' ? 'all' : 'vid'}')`],
+    ['t:biz', 'עסקים', libF.type === 'biz', `libSet('type','${libF.type === 'biz' ? 'all' : 'biz'}')`],
+    ['t:sh', 'יד 2', libF.type === 'sh', `libSet('type','${libF.type === 'sh' ? 'all' : 'sh'}')`],
+    ['t:rent', 'השכרה', libF.type === 'rent', `libSet('type','${libF.type === 'rent' ? 'all' : 'rent'}')`],
+    ['d:week', 'השבוע', homeDateTab === 'week', `homeDateSetTab('${homeDateTab === 'week' ? 'all' : 'week'}')`],
+    ['d:month', 'החודש', homeDateTab === 'month', `homeDateSetTab('${homeDateTab === 'month' ? 'all' : 'month'}')`]
+  ];
+  const beegBarsHTML = `<div class="beeg-top-bars" aria-label="סינון מהיר">
+    <div class="beeg-row beeg-depts">${beegDeptsHTML}</div>
+    <div class="beeg-row beeg-tags">${beegTags.map(([, lbl, on, act]) => `<button type="button" class="beeg-tag${on ? ' on' : ''}" onclick="${act}">${escHtml(lbl)}</button>`).join('')}</div>
+  </div>`;
   return `<header class="lib-head"><span class="lib-brand"><img src="./logo.png?v=2" alt=""><b>ספרייה</b></span><button type="button" class="lib-theme" onclick="toggleSiteTheme()" title="בהיר / כהה" aria-label="בהיר / כהה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button><button type="button" class="lib-cta" onclick="mkPubOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>פרסום מודעה</button></header>
     <div class="home-view-bar"><nav class="lib-desk-nav" aria-label="ניווט ראשי"><button type="button" class="on" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" class="mt-other-tab" data-t="other" onclick="openOtherShowcasePage()">אחר</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="mgmt" onclick="mgmtOpen('store')">מלאי וחנות</button><button type="button" data-t="fab" onclick="fabOpen('hub')">מפעלים ו-3D</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button></nav>${homeViewSwHTML()}</div>
+    ${beegBarsHTML}
     ${(homeViewGet() === 'twitter' || homeViewGet() === 'rows') ? `<div class="tw-feed-list${homeViewGet() === 'rows' ? ' tw-rows-mode' : ''}" id="home-tw-list">${homeDateFeedHTML(all)}</div>` : `
     ${filtered ? '' : heroHTML}${libBarHTML(depts)}
     ${filtered ? `<section class="lib-row lib-res"><header><h2>${all.length} תוצאות</h2></header>${all.length ? `<div class="lib-grid">${all.slice().sort(LIB_SORTS[libF.sort].f).map(r => libCardHTML(r)).join('')}</div>` : '<div class="lib-empty">אין מודעות שמתאימות לסינון הזה</div>'}</section>` : `
@@ -38795,6 +38811,7 @@ function rentDetailHTML(r) {
           ${r.video && /^[\w-]{11}$/.test(r.video) ? `<button type="button" class="bb-tile-act" onclick="document.querySelector('.mk-video')?.scrollIntoView({ behavior: 'smooth', block: 'center' })">${ic('<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/>')}<small>סרטון</small></button>` : ''}
         </div>` : ''}
         ${galActs}
+        <div class="mk-det-hover-acts">${rentHoverHTML(r)}</div>
       </div>
       <div class="mp-info">
         <div class="mk-toprow"><div class="mk-topmain">
@@ -38817,6 +38834,17 @@ function rentDetailHTML(r) {
         <div class="mk-lower" hidden>
           <div class="mk-accs">
             <details class="mp-acc mk-det-open" open><summary onclick="event.preventDefault()">פרטים</summary>${short ? `<p>${escHtml(short)}</p>` : ''}${(r.specs || []).filter(Boolean).length ? `<ul>${r.specs.filter(Boolean).map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>` : ''}${!short && !(r.specs || []).filter(Boolean).length ? '<p>אין פרטים נוספים.</p>' : ''}</details>
+            ${(() => {
+              const sc = (typeof DEMO_SELLER_CONTACT !== 'undefined' && DEMO_SELLER_CONTACT[owner]) || {};
+              const pinSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 1 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+              const mailSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
+              const phoneSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+              const items = [];
+              if (r.city) items.push(`<div class="pfa-cell"><span class="pfa-ic">${pinSvg}</span><span>${escHtml(r.city)}</span></div>`);
+              if (email || sc.email) items.push(`<a class="pfa-cell" href="mailto:${escHtml(email || sc.email)}"><span class="pfa-ic">${mailSvg}</span><span>${escHtml(email || sc.email)}</span></a>`);
+              if (sc.phone) items.push(`<a class="pfa-cell" href="tel:${escHtml(sc.phone)}"><span class="pfa-ic">${phoneSvg}</span><span>${escHtml(sc.phone)}</span></a>`);
+              return items.length ? `<details class="mp-acc mk-det-open mk-contact-acc" open><summary onclick="event.preventDefault()">פרטים ליצירת קשר</summary><div class="pfa-grid">${items.join('')}</div></details>` : '';
+            })()}
             ${r.video && /^[\w-]{11}$/.test(r.video) ? `<section class="mk-video"><h3>סרטון</h3><div class="mk-video-frame"><iframe src="https://www.youtube-nocookie.com/embed/${r.video}?rel=0" title="סרטון — ${escHtml(r.title || '')}" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></section>` : ''}
           </div>
         </div>

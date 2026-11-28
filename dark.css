@@ -5040,6 +5040,17 @@ html.theme-dark .cai-save-btn { background: #262626 !important; }
 html.theme-dark .cai-del-btn { border: 1px solid rgba(232, 130, 61, 0.35) !important; color: #e8823d !important; }
 html.theme-dark .cai-dev-box { background: rgba(255, 255, 255, 0.036) !important; }
 html.theme-dark .cai-dev-box code { background: rgba(255, 255, 255, 0.072) !important; }
+@media (min-width: 901px) {
+html.theme-dark .beeg-pill { border: 1px solid rgba(255, 255, 255, 0.064) !important; background: #111111 !important; color: #ffffff !important; }
+html.theme-dark .beeg-pill:hover { background: #1c1c1c !important; }
+html.theme-dark .beeg-pill.on { background: #262626 !important; border-color: #5b6472 !important; }
+html.theme-dark .beeg-tag { background: #111111 !important; color: #ffffff !important; }
+html.theme-dark .beeg-tag:hover { background: #1c1c1c !important; }
+html.theme-dark .beeg-tag.on { background: #262626 !important; }
+html.theme-dark body:not(#_):not(#_):not(#_) .lib-page #home-tw-list .tw-post .tw-media { background: #262626 !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; }
+html.theme-dark body:not(#_):not(#_):not(#_) #desk-fabs-col.desk-fabs-col { background: #262626 !important; border-color: rgba(255, 255, 255, 0.1) !important; }
+html.theme-dark body:not(#_):not(#_):not(#_) #desk-fabs-col > * { background: #262626 !important; border-color: rgba(255, 255, 255, 0.1) !important; }
+}
 /* inline */
 html.theme-dark [style*="color:#333333"] { color: #ffffff !important; }
 html.theme-dark [style*="color:#111111"] { color: #ffffff !important; }
