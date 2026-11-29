@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signOut, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, EmailAuthProvider, linkWithCredential, setPersistence, browserLocalPersistence, browserSessionPersistence, RecaptchaVerifier, linkWithPhoneNumber } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getDatabase, ref, set, get, child, onValue, push, update, increment, runTransaction, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { SITE_FEATURES, defaultFeaturePrefs, getFeaturePrefsSync, loadFeaturePrefs, saveFeaturePrefs, getUserRoles, visibleFeatures, hiddenInMoreFeatures } from "./features.js";
 
 // מסך מלא (מצב מחשב) — מוגדר מוקדם כדי שבוני העמודים יוכלו לקרוא אותו
 let pageFullWidth = (function () {
@@ -10913,7 +10914,7 @@ function navigateToPage(pageId) {
   // מחשב: הפורומים נפתחים בחלון צד משמאל, בלי לעזוב את העמוד הנוכחי
   const _desk = !window.matchMedia('(max-width: 768px)').matches;
   // חדשות נפתחות כעמוד מלא (כדי שאפשר להיכנס לכתבה); רק המנוי נשאר בחלון צד
-  if (pageId === 'page-subscription-main' && !window.__forcePanelPage && typeof openPagePanel === 'function' && _desk) { openPagePanel(pageId); return; }
+  if (pageId === 'page-subscription-main' && typeof subPageOpen === 'function') { subPageOpen(); return; }
   // מעבר לעמוד אחר — סוגרים חלונות צד פתוחים
   if (typeof closeSidePanels === 'function') closeSidePanels();
   if (pageId === 'page-ai') { window.__detailOpen = false; activePageId = 'page-ai'; try { renderSideMenu(); renderTopNav(); } catch (e) {} renderPage(); try { window.scrollTo({ top: 0 }); } catch (e) {} return; }
@@ -20220,6 +20221,8 @@ function dmPillRender() {
   if (!el) {
     el = document.createElement('button');
     el.type = 'button'; el.id = 'dm-pill'; el.className = 'dm-pill';
+    el.title = 'הודעות פרטיות (DM)';
+    el.setAttribute('aria-label', 'הודעות פרטיות (DM)');
     el.setAttribute('aria-label', 'הודעות');
     el.onclick = () => openMessages();
     document.body.appendChild(el);
@@ -25985,9 +25988,13 @@ function proStartTrial() {
 window.proStartTrial = proStartTrial;
 function subPageOpen() {
   if (typeof mainContent === 'undefined' || !mainContent) return;
+  if (typeof closeSidePanels === 'function') { try { closeSidePanels(); } catch (e) {} }
+  if (typeof deskMegaClose === 'function') { try { deskMegaClose(); } catch (e) {} }
+  if (typeof xrToggle === 'function' && window.innerWidth <= 900) { try { xrToggle(false); } catch (e) {} }
   window.__detailOpen = false;
+  document.querySelectorAll('.hdr-desk-nav button, .lib-desk-nav button').forEach(b => b.classList.toggle('on', b.dataset.t === 'sub'));
   mainContent.innerHTML = `<div class="subscription-page-wrapper"><div class="subscription-page">${typeof shopListHTML === 'function' ? shopListHTML() : ''}</div></div>`;
-  try { window.scrollTo(0, 0); } catch (e) {}
+  try { mainContent.scrollTop = 0; window.scrollTo(0, 0); } catch (e) {}
 }
 window.subPageOpen = subPageOpen;
 function shopListHTML() {
@@ -33361,6 +33368,23 @@ Object.assign(window, { walletOpen, walletClose });
       let col = document.getElementById('desk-fabs-col');
       if (!col) { col = document.createElement('div'); col.id = 'desk-fabs-col'; col.className = 'desk-fabs-col'; document.body.appendChild(col); }
       btns.forEach(b => { if (b.parentElement !== col) col.appendChild(b); });
+      const tips = {
+        'dm-pill': 'הודעות פרטיות (DM)',
+        'global-chat-fab': 'צ׳אט ציבורי',
+        'ticket-pill': 'כרטיסי הגרלה',
+        'prize-pill': 'חנות פרסים',
+        'wallet-pill': 'ניקוד וארנק',
+        'site-ai-fab': 'עוזר AI חינמי'
+      };
+      btns.forEach(b => {
+        const lbl = tips[b.id] || (b.classList.contains('a11y-launcher') ? 'הגדרות נגישות' : '');
+        if (lbl) { b.title = lbl; b.setAttribute('aria-label', lbl); }
+      });
+      const sgBtn = document.getElementById('hdr-signup-btn');
+      if (sgBtn) {
+        const uNow = typeof auth !== 'undefined' && auth.currentUser;
+        sgBtn.hidden = !!(uNow && !uNow.isAnonymous);
+      }
       if (wrap) { const oldBox = wrap.querySelector(':scope > .cmp-fabs'); if (oldBox) oldBox.remove(); }
     } else {
       const oldCol = document.getElementById('desk-fabs-col');
@@ -34620,15 +34644,56 @@ function cartRender() {
   if (cartTab === 'rent') return rentListRender(box);
   const list = cartCatalog(); const c = cartGet();
   const lines = c.map(x => ({ ...x, p: list.find(p => p.id === x.id) })).filter(x => x.p);
+  const FREE_SHIP = 200;
   const sub = lines.reduce((a, l) => a + coPrice(l.p) * l.qty, 0);
-  box.querySelector('.cart-body').innerHTML = lines.length ? lines.map(l => `<div class="cart-row">
-      <span class="cart-th">${l.p.image ? `<img src="${escHtml(l.p.image)}" alt="">` : PRODUCT_ICON}</span>
-      <span class="cart-tx"><b>${escHtml(l.p.name || '')}</b><small>${coMoney(coPrice(l.p))}${l.p.unit ? ' ' + escHtml(l.p.unit) : ''}${l.p.fee ? ' · כולל עמלה' : ''}</small>${l.p.seller ? `<button type="button" class="cart-seller" onclick="cartClose(); rentOpen('${artEsc(l.p.rid)}')">תשלום מול המוכר</button>` : ''}</span>
+  const pctShip = Math.min(100, Math.round((sub / FREE_SHIP) * 100));
+  const remShip = Math.max(0, Math.round(FREE_SHIP - sub));
+  const shipBar = lines.length ? `<div class="cart-ship-bar"><span>${remShip > 0 ? `עוד <b>₪${remShip}</b> למשלוח חינם 🚚` : '✓ זכאי למשלוח חינם! 🎉'}</span><div class="cart-ship-track"><i style="width:${pctShip}%"></i></div></div>` : '';
+  const bySeller = {};
+  lines.forEach(l => {
+    const sName = l.p.sellerName || l.p.owner || (l.p.seller ? 'מוכר באתר' : 'החנות הרשמית');
+    (bySeller[sName] = bySeller[sName] || []).push(l);
+  });
+  const sellerNames = Object.keys(bySeller);
+  const renderRow = l => {
+    const openProd = l.p.rid ? `cartClose(); rentOpen('${artEsc(l.p.rid)}')` : `cartClose();`;
+    return `<div class="cart-row">
+      <button type="button" class="cart-th" onclick="${openProd}" aria-label="מעבר למוצר ${escHtml(l.p.name || '')}">${l.p.image ? `<img src="${escHtml(l.p.image)}" alt="${escHtml(l.p.name || 'מוצר')}">` : PRODUCT_ICON}</button>
+      <span class="cart-tx"><button type="button" class="cart-name-lnk" onclick="${openProd}"><b>${escHtml(l.p.name || '')}</b></button><small>${coMoney(coPrice(l.p))}${l.p.unit ? ' ' + escHtml(l.p.unit) : ''}${l.p.fee ? ' · כולל עמלה' : ''}</small>${l.p.seller ? `<button type="button" class="cart-seller" onclick="cartClose(); rentOpen('${artEsc(l.p.rid)}')">תשלום מול המוכר</button>` : ''}</span>
       <span class="cart-side">${qtyDDHTML(l.qty, qtyOptsFor(l.p, l.qty), n => `cartSetQty('${artEsc(l.id)}',${n})`, `cartSetQty('${artEsc(l.id)}',0)`)}
-      <button type="button" class="cart-del" onclick="cartSetQty('${artEsc(l.id)}',0)" title="הסרה מהסל" aria-label="הסרה מהסל"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>הסרה</button></span>
-    </div>`).join('') : `<div class="cart-empty">העגלה ריקה<br><button type="button" class="ms-btn" onclick="cartClose(); navigateToPage('page-rent-main')">לשוק</button></div>`;
-  box.querySelector('.cart-foot').innerHTML = lines.length ? `<div class="co-line co-total"><span>${lines.some(l => l.p.seller) ? 'סה״כ כולל מוכרים' : 'סה״כ (לפני משלוח)'}</span><span>${coMoney(sub)}</span></div><div class="cart-foot-acts"><button type="button" class="ms-btn"${lines.every(l => l.p.seller) ? ' hidden' : ''} onclick="cartClose(); cartCheckout()">לתשלום</button><button type="button" class="cart-clear-half" onclick="cartClearAll(this)">ניקוי הסל</button></div>` : '';
+      <div class="cart-row-acts">
+        <button type="button" class="cart-save-later" onclick="cartSaveForLater('${artEsc(l.id)}')" title="שמור לאחר כך">שמור לאחר כך</button>
+        <button type="button" class="cart-del" onclick="cartSetQty('${artEsc(l.id)}',0)" title="הסרה מהסל" aria-label="הסרה מהסל"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>הסרה</button>
+      </div></span>
+    </div>`;
+  };
+  box.querySelector('.cart-body').innerHTML = lines.length ? (shipBar + sellerNames.map(sName => {
+    const grp = bySeller[sName];
+    const gQty = grp.reduce((a, x) => a + x.qty, 0);
+    return `${sellerNames.length > 1 || grp.some(x => x.p.seller) ? `<div class="cart-seller-grp">מ־<b>${escHtml(sName)}</b> · ${gQty} פריטים</div>` : ''}${grp.map(renderRow).join('')}`;
+  }).join('')) : `<div class="cart-empty">העגלה ריקה<br><button type="button" class="ms-btn" onclick="cartClose(); navigateToPage('page-rent-main')">לשוק</button></div>`;
+  const couponHTML = lines.length ? `<div class="cart-coupon-row"><input id="cart-coupon-in" type="text" dir="ltr" placeholder="קוד קופון (אופציונלי)"><button type="button" onclick="cartApplyCoupon()">החל</button></div>` : '';
+  box.querySelector('.cart-foot').innerHTML = lines.length ? `${couponHTML}<div class="co-line co-total"><span>${lines.some(l => l.p.seller) ? 'סה״כ כולל מוכרים' : 'סה״כ (משלוח: ₪25 / איסוף חינם)'}</span><span>${coMoney(sub)}</span></div><div class="cart-foot-acts"><button type="button" class="ms-btn"${lines.every(l => l.p.seller) ? ' hidden' : ''} onclick="cartClose(); cartCheckout()">לתשלום</button><button type="button" class="cart-clear-half cart-clear-link" onclick="cartClearAll(this)">ניקוי הסל</button></div>` : '';
 }
+function cartSaveForLater(id) {
+  const c = cartGet();
+  const next = c.filter(x => x.id !== id);
+  cartSet(next);
+  try {
+    const rid = id.startsWith('mkt_') ? id.slice(4) : id;
+    if (typeof rentMark === 'function') rentMark(null, 'save', rid);
+  } catch (_) {}
+  if (typeof showCopyToast === 'function') showCopyToast('✓ נשמר ברשימת השמורים לאחר כך');
+}
+function cartApplyCoupon() {
+  const inp = document.getElementById('cart-coupon-in');
+  const code = inp ? inp.value.trim() : '';
+  if (!code) { if (typeof showCopyToast === 'function') showCopyToast('הזינו קוד קופון'); return; }
+  if (typeof coState === 'object' && coState) coState.coupon = code;
+  if (typeof showCopyToast === 'function') showCopyToast('✓ הקוד "' + code + '" יופעל בתשלום');
+}
+window.cartSaveForLater = cartSaveForLater;
+window.cartApplyCoupon = cartApplyCoupon;
 // ניקוי כל הסל: לחיצה ראשונה מבקשת אישור, שנייה מרוקנת
 function cartClearAll(btn) {
   if (!btn.classList.contains('sure')) {
@@ -34651,11 +34716,12 @@ function cartOpen(tab) {
       <div class="cart-body ask-msgs"></div><div class="cart-foot"></div></section>`;
     document.body.appendChild(el);
   }
+  el.style.display = '';
   cartRender();
   requestAnimationFrame(() => el.classList.add('show'));
   setTimeout(() => el.classList.add('show'), 30);
 }
-function cartClose() { const el = document.getElementById('cart-panel'); if (el) el.classList.remove('show'); }
+function cartClose() { const el = document.getElementById('cart-panel'); if (el) { el.classList.remove('show'); el.style.display = 'none'; } }
 (function cartHeaderBtn() {
   const add = () => {
     if (document.querySelector('.cart-hdr-btn')) return true;
@@ -35115,7 +35181,7 @@ function ckRender() {
   document.documentElement.classList.add('ck-open');
   const summary = `<aside class="ck-sum">
       <div class="ck-sum-h"><b>סיכום ההזמנה (${lines.length === 1 ? 'פריט אחד' : lines.length + ' פריטים'})</b></div>
-      ${lines.map((l, i) => `<div class="ck-item"><span class="ck-th">${l.p.image ? `<img src="${escHtml(l.p.image)}" alt="">` : PRODUCT_ICON}<i>${l.qty}</i></span>
+      ${lines.map((l, i) => `<div class="ck-item"><span class="ck-th">${l.p.image ? `<img src="${escHtml(l.p.image)}" alt="${escHtml(l.p.name || 'מוצר')}">` : PRODUCT_ICON}<i>${l.qty}</i></span>
         <span class="ck-it"><b>${escHtml(l.p.name || '')}</b>${l.p.shipOn && l.p.shipEta ? `<small>זמן אספקה: ${escHtml(l.p.shipEta)}</small>` : ''}${l.p.sku ? `<small>מק״ט: <span dir="ltr">${escHtml(l.p.sku)}</span></small>` : ''}
           ${coState.step === 'form' ? `${qtyDDHTML(l.qty, qtyOptsFor(l.p, l.qty), n => `ckSetQty(${i},${n})`)}` : ''}</span>
         <span class="ck-ip">${m(coPrice(l.p) * l.qty)}</span></div>`).join('')}
@@ -35141,18 +35207,35 @@ function ckRender() {
           ${fld('zip', 'מיקוד', false, 'inputmode="numeric" autocomplete="postal-code" dir="ltr" maxlength="7"')}` : ''}
         <button type="button" class="ck-go" onclick="ckNext()">המשך</button>
       </section>`;
-  el.innerHTML = `<header class="ck-head"><b>תשלום</b><button type="button" class="ck-link" onclick="ckClose()">המשך גלישה באתר</button></header>
+  const stepsHTML = `<div class="ck-steps" aria-label="שלבי התשלום"><span class="${coState.step !== 'pay' ? 'on' : 'done'}">1. פרטים</span><span aria-hidden="true">←</span><span class="${coState.step !== 'pay' ? 'on' : 'done'}">2. משלוח</span><span aria-hidden="true">←</span><span class="${coState.step === 'pay' ? 'on' : ''}">3. תשלום</span></div>`;
+  el.innerHTML = `<header class="ck-head"><b>תשלום</b>${stepsHTML}<button type="button" class="ck-link" onclick="ckClose()">המשך גלישה באתר</button></header>
     <div class="ck-body">${form}${summary}</div>`;
 }
 function ckQty(i, d) { ckKeep(); const it = coState.items[i]; if (!it) return; it.qty = Math.max(1, Math.min(10, it.qty + d)); ckRender(); }
 function ckCoupon() { ckKeep(); ckRender(); }
+function ckMarkErr(key, msg) {
+  document.querySelectorAll('#ck-page .ck-err-msg').forEach(n => n.remove());
+  document.querySelectorAll('#ck-page .ck-invalid').forEach(n => n.classList.remove('ck-invalid'));
+  const inp = document.querySelector(`#ck-page [data-k="${key}"]`);
+  if (inp) {
+    const wrap = inp.closest('.ck-f') || inp.parentElement;
+    if (wrap) {
+      wrap.classList.add('ck-invalid');
+      const err = document.createElement('small');
+      err.className = 'ck-err-msg';
+      err.textContent = msg;
+      wrap.appendChild(err);
+    }
+    inp.focus();
+  }
+}
 function ckNext() {
   ckKeep();
   const need = [['email', 'מייל'], ['first', 'שם פרטי'], ['last', 'שם משפחה'], ['phone', 'טלפון']].concat(ckNeedsShip() ? [['street', 'שם הרחוב'], ['house', 'מספר הבית'], ['city', 'עיר']] : []);
   const miss = need.find(([k]) => !String(coState[k] || '').trim());
-  if (miss) { showCopyToast('חסר: ' + miss[1]); const e = document.querySelector(`#ck-page [data-k="${miss[0]}"]`); if (e) e.focus(); return; }
-  if (!/^[^\s@]{1,64}@[^\s@]{1,100}\.[a-z]{2,}$/i.test(coState.email.trim())) { showCopyToast('כתובת המייל לא תקינה'); return; }
-  if (!/^[0-9+\-\s]{7,20}$/.test(coState.phone.trim())) { showCopyToast('מספר הטלפון לא תקין'); return; }
+  if (miss) { ckMarkErr(miss[0], 'שדה חובה: ' + miss[1]); return; }
+  if (!/^[^\s@]{1,64}@[^\s@]{1,100}\.[a-z]{2,}$/i.test(coState.email.trim())) { ckMarkErr('email', 'כתובת המייל לא תקינה'); return; }
+  if (!/^[0-9+\-\s]{7,20}$/.test(coState.phone.trim())) { ckMarkErr('phone', 'מספר הטלפון לא תקין'); return; }
   if (!coLines().length) { showCopyToast('המוצרים עדיין נטענים — נסו שוב בעוד רגע'); return; }
   coState.step = 'pay'; ckRender(); try { document.getElementById('ck-page').scrollTo(0, 0); } catch (e) {}
 }
@@ -35435,6 +35518,7 @@ function mkPubOpen() {
       <input id="mkpub-title" class="mkpub-xtitle" maxlength="120" placeholder="כותרת המודעה…" oninput="mkPubAuto()">
       <textarea id="mkpub-desc" class="mkpub-xbody" oninput="mkPubAuto()" rows="6" maxlength="5000" placeholder="מה קורה? תארו מה מוכרים או משתפים…"></textarea>
       <div class="mkpub-imgs" id="mkpub-imgs" hidden></div>
+      <div style="margin-top:8px"><button type="button" class="mkpub-gen-btn" onclick="mkPubAiFromImg()">✨ מלא פרטים אוטומטית מהתמונה (AI)</button></div>
     </div>
     <div class="mkpub-auto" id="mkpub-auto" hidden>
       <div class="mkpub-auto-h"><span>✨ סיווג אוטומטי</span>
@@ -36452,24 +36536,37 @@ function twStripGo(btn, dir) {
 window.twStripDots = twStripDots; window.twStripGo = twStripGo;
 function twPostHTML(r) {
   const sec = mktSecOf(r), biz = sec === 'biz';
-  const price = Number(r.price) > 0 ? `<small class="mk-sg-price">${mktDiscP(r.price).toLocaleString('he-IL', { maximumFractionDigits: 2 })}&nbsp;₪${mktWasHTML(r.price)}</small>` : '';
+  const discPct = Math.round((typeof MKT_DISC === 'number' ? MKT_DISC : 0.2) * 100);
+  const priceNum = Number(r.price) > 0 ? mktDiscP(r.price) : 0;
+  const price = priceNum > 0 ? `<small class="mk-sg-price">${priceNum.toLocaleString('he-IL', { maximumFractionDigits: 2 })}&nbsp;₪${mktWasHTML(r.price)}<span class="mk-disc-tag">-${discPct}%</span></small>` : '';
   const src = r.img || (r.images || [])[0] || '';
   // כמה תמונות: מזפזפים בהחלקה (scroll-snap), עם נקודות וחצים קטנים; לחיצה רגילה עדיין פותחת את המודעה
   const imgs = [...new Set([r.img, ...(r.images || [])].filter(x => typeof x === 'string' && x))].slice(0, 10);
   const strip = imgs.length > 1 ? `<div class="tw-strip" onscroll="twStripDots(this)">${imgs.map((s, i) => `<img src="${escHtml(s)}" alt="${escHtml(r.title)}${i ? ' ' + (i + 1) : ''}" loading="eager" decoding="async">`).join('')}</div>    <span class="tw-dots">${imgs.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>` : '';
   const isGif = u => /\.gif(?:$|\?)|^data:image\/gif/i.test(String(u || ''));
   const is3d = Boolean(r.is3dDemo) || imgs.some(u => /demo-3d-|\.glb(?:$|\?)|\.gltf(?:$|\?)/i.test(String(u || '')));
-  const gifBadge = is3d ? '<span class="tw-gif-badge">3D</span>' : imgs.some(isGif) ? '<span class="tw-gif-badge">GIF</span>' : '';
+  const gifBadge = is3d ? '<span class="tw-gif-badge" title="מודל תלת־מימד (3D) אינטראקטיבי">3D</span>' : imgs.some(isGif) ? '<span class="tw-gif-badge" title="תמונת GIF מונפשת">GIF</span>' : '';
   const uNow = typeof auth !== 'undefined' && auth.currentUser;
   const isLocked = !r.model3d && !r.is3dDemo && typeof hasVipSub === 'function' && !hasVipSub() && !(uNow && r.uid && uNow.uid === r.uid);
-  const lockBadge = isLocked ? '<span class="mk-lock-badge" title="נעול למנויי VIP">🔒 מודעה נעולה</span>' : '';
+  const lockBadge = isLocked ? '<span class="mk-lock-badge" title="מודעה נעולה למנויי VIP — לחצו לפתיחה ושדרוג המנוי כדי לצפות בכל הפרטים והקבצים">🔒 מודעה נעולה</span>' : '';
   const media = r.model3d
-    ? `<div class="tw-media mk-3d-wrap">${gifBadge}${lockBadge}<canvas class="mk-3d-canvas" data-model="${escHtml(r.model3d)}"></canvas><span class="mk-3d-hint">↻ גררו 360°</span><span class="ad-join-avs" data-join-avs="${escHtml(r.id)}">${adJoinAvsHTML(r.id)}</span></div>`
+    ? `<div class="tw-media mk-3d-wrap">${gifBadge}${lockBadge}<canvas class="mk-3d-canvas" data-model="${escHtml(r.model3d)}"></canvas><span class="mk-3d-hint" title="מודל תלת־מימד אינטראקטיבי — גררו עם העכבר כדי לסובב 360°">↻ גררו 360°</span><span class="ad-join-avs" data-join-avs="${escHtml(r.id)}">${adJoinAvsHTML(r.id)}</span></div>`
     : strip ? `<div class="tw-media tw-multi">${strip}${gifBadge}${lockBadge}<span class="ad-join-avs" data-join-avs="${escHtml(r.id)}">${adJoinAvsHTML(r.id)}</span></div>` : src ? `<div class="tw-media">${gifBadge}${lockBadge}<img src="${escHtml(src)}" alt="${escHtml(r.title)}" loading="lazy" decoding="async"><span class="ad-join-avs" data-join-avs="${escHtml(r.id)}">${adJoinAvsHTML(r.id)}</span></div>` : `<div class="tw-media tw-media-th">${lockBadge}${rentThumb(r)}<span class="ad-join-avs" data-join-avs="${escHtml(r.id)}">${adJoinAvsHTML(r.id)}</span></div>`;
   const when = r.t ? new Date(r.t).toLocaleDateString('he-IL') : '';
   const desc = String(r.desc || '').trim();
   const descHTML = desc ? `<span class="tw-desc-wrap"><small class="tw-desc">${escHtml(desc)}</small>${desc.length > 75 ? `<button type="button" class="tw-more" onclick="event.stopPropagation(); const w=this.parentElement; w.classList.toggle('open'); this.textContent=w.classList.contains('open')?'פחות':'עוד'">עוד</button>` : ''}</span>` : '';
-  return `<article class="tw-post" role="button" tabindex="0" data-id="${escHtml(r.id)}" onclick="const st=this.querySelector('.tw-strip'); if(st&&st._swipedAt&&Date.now()-st._swipedAt<280)return; const c3d=this.querySelector('.mk-3d-canvas'); if(c3d&&c3d._draggedAt&&Date.now()-c3d._draggedAt<320)return; rentOpen('${artEsc(r.id)}')" onkeydown="if((event.key==='Enter'||event.key===' ')&&event.target===this){event.preventDefault();this.click();}">
+  const rawTitle = String(r.title || '').trim();
+  const parts = rawTitle.split(/\s*[·•]\s*/);
+  let mainTitle = parts[0] || rawTitle;
+  const extraParts = parts.slice(1);
+  const parenMatch = mainTitle.match(/^(.+?)\s*(\([^)]+\))\s*$/);
+  if (parenMatch) {
+    mainTitle = parenMatch[1].trim();
+    extraParts.unshift(parenMatch[2].replace(/[()]/g, '').trim());
+  }
+  const subMetaTxt = extraParts.filter(Boolean).join(' · ');
+  const cardAria = `${rawTitle}${priceNum > 0 ? ` — ₪${priceNum.toLocaleString('he-IL', { maximumFractionDigits: 2 })}` : ''}`;
+  return `<article class="tw-post" role="button" tabindex="0" aria-label="${escHtml(cardAria)}" data-id="${escHtml(r.id)}" onclick="const st=this.querySelector('.tw-strip'); if(st&&st._swipedAt&&Date.now()-st._swipedAt<280)return; const c3d=this.querySelector('.mk-3d-canvas'); if(c3d&&c3d._draggedAt&&Date.now()-c3d._draggedAt<320)return; rentOpen('${artEsc(r.id)}')" onkeydown="if((event.key==='Enter'||event.key===' ')&&event.target===this){event.preventDefault();this.click();}">
     <header class="tw-head">
       ${isUserVerified(r.uid || '', mktWho(r), r.verified) ? verifiedSealHTML(13) : ''}
       <div class="tw-av" onclick="event.stopPropagation(); rentOpenSeller('${artEsc(r.uid || '')}', '${artEsc(r.owner || '')}')">${authorAvHTML({ author: mktWho(r) || '?', uid: r.uid || '' })}</div>
@@ -36477,7 +36574,7 @@ function twPostHTML(r) {
       <span class="tw-meta">${escHtml([mkWhereTxt(r), when].filter(Boolean).join(' · '))}</span>
       ${price}
     </header>
-    <div class="tw-text"><b>${escHtml(r.title)}</b>${descHTML}</div>
+    <div class="tw-text"><b>${escHtml(mainTitle)}</b>${subMetaTxt ? `<small class="tw-sub-meta">${escHtml(subMetaTxt)}</small>` : ''}${descHTML}</div>
     ${media}
     <div class="tw-acts mk-sg-acts">${rentHoverHTML(r)}</div>
   </article>`;
@@ -36521,19 +36618,50 @@ function homeDateBarHTML() {
   }
   return `<nav class="dls-tabs svd-tabs home-date-tabs">${tab('all', 'הכל')}${tab('week', 'השבוע')}${tab('month', 'החודש')}${tab('range', 'לפי חודשים')}<button type="button" class="home-date-saved" onclick="if(typeof svdOpen==='function')svdOpen()">שמורים</button></nav>${rangeHTML}`;
 }
+let homeMediaF = 'all', homeSortF = 'default';
+function homeSetMediaF(f) {
+  homeMediaF = f || 'all';
+  const libMain = document.querySelector('.lib-page .lib-main');
+  if (libMain) { libMain.innerHTML = libHTML(); if (typeof avatarHydrate === 'function') avatarHydrate(libMain); }
+}
+function homeSetSortF(s) {
+  homeSortF = s || 'default';
+  const libMain = document.querySelector('.lib-page .lib-main');
+  if (libMain) { libMain.innerHTML = libHTML(); if (typeof avatarHydrate === 'function') avatarHydrate(libMain); }
+}
+function homeIntroDismiss() {
+  try { localStorage.setItem('bw_intro_off', '1'); } catch (e) {}
+  document.querySelector('.home-intro-bar')?.remove();
+}
+Object.assign(window, { homeSetMediaF, homeSetSortF, homeIntroDismiss });
 function homeDateFeedHTML(baseList) {
-  const arr = homeDateFilter(baseList).slice();
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
+  let arr = homeDateFilter(baseList).slice();
+  if (homeMediaF === '3d') {
+    arr = arr.filter(x => x && (x.is3dDemo || x.model3d || [x.img, ...(x.images || [])].some(u => /demo-3d-|\.glb(?:$|\?)|\.gltf(?:$|\?)/i.test(String(u || '')))));
+  } else if (homeMediaF === 'gif') {
+    arr = arr.filter(x => x && (String(x.id).startsWith('g') || [x.img, ...(x.images || [])].some(u => /\.gif(?:$|\?)|^data:image\/gif/i.test(String(u || '')))));
+  } else if (homeMediaF === 'img') {
+    arr = arr.filter(x => x && !x.is3dDemo && !x.model3d && !String(x.id).startsWith('g') && ![x.img, ...(x.images || [])].some(u => /\.gif(?:$|\?)|^data:image\/gif|demo-3d-|\.glb|\.gltf/i.test(String(u || ''))));
   }
-  const gifs = arr.filter(x => x && (String(x.id).startsWith('g') || /\.gif(?:$|\?)|^data:image\/gif/i.test(String(x.img || ''))));
-  const rest = arr.filter(x => !gifs.includes(x));
-  const merged = [...gifs.slice(0, 3), ...rest];
-  const filtered = merged.slice(0, 40);
-  return filtered.length ? filtered.map(twPostHTML).join('') : (homeDateTab === 'all'
+  if (homeSortF === 'new') {
+    arr.sort((a, b) => (Number(b.t) || 0) - (Number(a.t) || 0));
+  } else if (homeSortF === 'price') {
+    arr.sort((a, b) => (Number(a.price) || 999999) - (Number(b.price) || 999999));
+  } else if (homeSortF === 'disc') {
+    arr.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+  } else {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    const gifs = arr.filter(x => x && (String(x.id).startsWith('g') || /\.gif(?:$|\?)|^data:image\/gif/i.test(String(x.img || ''))));
+    const rest = arr.filter(x => !gifs.includes(x));
+    arr = [...gifs.slice(0, 3), ...rest];
+  }
+  const filtered = arr.slice(0, 40);
+  return filtered.length ? filtered.map(twPostHTML).join('') : (homeDateTab === 'all' && homeMediaF === 'all'
     ? '<div class="rn-empty">עדיין אין מודעות באתר — היו הראשונים לפרסם!<div style="margin-top:12px"><button type="button" class="mk-btn primary" onclick="mkPubOpen()">+ פרסום מודעה</button></div></div>'
-    : '<div class="rn-empty">אין מודעות בטווח התאריכים שנבחר.</div>');
+    : '<div class="rn-empty">אין מודעות בסינון שנבחר.</div>');
 }
 function homeDateSetTab(t) {
   homeDateTab = t;
@@ -36618,6 +36746,15 @@ function libHTML() {
   </div>`;
   return `<header class="lib-head"><span class="lib-brand"><img src="./logo.png?v=2" alt=""><b>ספרייה</b></span><button type="button" class="lib-theme" onclick="toggleSiteTheme()" title="בהיר / כהה" aria-label="בהיר / כהה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button><button type="button" class="lib-cta" onclick="mkPubOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>פרסום מודעה</button></header>
     <div class="home-view-bar"><nav class="lib-desk-nav" aria-label="ניווט ראשי"><button type="button" class="on" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" class="mt-other-tab" data-t="other" onclick="openOtherShowcasePage()">אחר</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="mgmt" onclick="mgmtOpen('store')">מלאי וחנות</button><button type="button" data-t="fab" onclick="fabOpen('hub')">מפעלים ו-3D</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button></nav>${homeViewSwHTML()}</div>
+    ${(() => {
+      let introOff = false;
+      try { introOff = localStorage.getItem('bw_intro_off') === '1'; } catch (e) {}
+      const introHTML = introOff ? '' : `<div class="home-intro-bar"><span class="home-intro-txt">רעיונות למוצרים, מודלי 3D ומוצרים מיוחדים מהקהילה</span><div class="home-intro-acts"><button type="button" class="home-intro-cta" onclick="mkPubOpen()">+ העלה רעיון</button><button type="button" class="home-intro-x" onclick="homeIntroDismiss()" aria-label="סגירת פתיח" title="סגור">✕</button></div></div>`;
+      const mChip = (id, lbl) => `<button type="button" class="hctrl-chip${homeMediaF === id ? ' on' : ''}" onclick="homeSetMediaF('${id}')">${lbl}</button>`;
+      const sChip = (id, lbl) => `<button type="button" class="hctrl-chip${homeSortF === id ? ' on' : ''}" onclick="homeSetSortF('${homeSortF === id ? 'default' : id}')">${lbl}</button>`;
+      const ctrlHTML = `<div class="home-ctrl-bar" aria-label="סינון ומיון"><div class="hctrl-grp">${mChip('all', 'הכול')}${mChip('3d', '3D')}${mChip('gif', 'GIF')}${mChip('img', 'תמונה')}</div><div class="hctrl-sep" aria-hidden="true"></div><div class="hctrl-grp"><span class="hctrl-lbl">מיון:</span>${sChip('new', 'חדש')}${sChip('disc', 'הנחה')}${sChip('price', 'מחיר')}</div></div>`;
+      return introHTML + ctrlHTML;
+    })()}
     ${beegBarsHTML}
     ${(homeViewGet() === 'twitter' || homeViewGet() === 'rows') ? `<div class="tw-feed-list${homeViewGet() === 'rows' ? ' tw-rows-mode' : ''}" id="home-tw-list">${homeDateFeedHTML(all)}</div>` : `
     ${filtered ? '' : heroHTML}${libBarHTML(depts)}
@@ -38767,14 +38904,12 @@ function rentDetailHTML(r) {
       </div>
     </div>`;
   })();
+  const addCartBtn = `<button type="button" class="mk-add-cart-btn" onclick="${cartBtn ? `rentCartAdd('${artEsc(r.id)}')` : `rentQtyStep('${artEsc(r.id)}', 1)`}">🛒 הוסף לעגלה</button>`;
   const galActs = `<div class="mp-btns mk-acts mk-galacts mk-pills-row">
+            ${addCartBtn}
             ${stepperHTML}
             ${pill('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', 'ביקורות', 'rentRevOpen()', 'mk-pill-rev', '', '<b class="mk-rev-num">0</b>')}
             ${pill('<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>', 'פרטים', "const l=document.querySelector('.mk-lower'); if(l){ l.hidden=false; this.classList.add('on'); setTimeout(()=>l.scrollIntoView({behavior:'smooth', block:'start'}), 20); }", 'mk-pill-det')}
-            ${pill('<path d="M6 4h12v17l-6-4.5L6 21z"/>', 'שמירה', r.shId ? `photoToggleSave('${artEsc(r.shId)}')` : `rentMark(this, 'save', '${artEsc(r.id)}')`, 'mk-pill-save' + (saved ? ' on' : ''), r.shId ? ` data-save="${escHtml(r.shId)}"` : '')}
-            ${r.shId ? pill('<path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.6A8 8 0 1 1 21 12z"/>', 'הודעה', ask) : ''}
-            ${pill('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>', 'ריפוסט', `repostersOpen('${artEsc(rentCommentsKey(r))}')`, 'pti-repost' + (repostIsMine(rentCommentsKey(r)) ? ' on' : ''), ` data-item="${escHtml(rentCommentsKey(r))}" data-people="rep" data-pid="${escHtml(rentCommentsKey(r))}"`)}
-            ${pill('<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M17 11h6"/>', 'הצטרף', `adJoinToggle('${artEsc(r.id)}')`, adIsJoined(r.id) ? 'on' : '', ` data-join-btn="${escHtml(r.id)}"`)}
             ${email ? pill('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', 'מייל', `location.href='mailto:${artEsc(email)}'`) : ''}
             ${isAdmin() ? pill('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', 'מחיקה', `rentAdminDelete('${artEsc(r.id)}')`) : ''}
           </div>`;
@@ -38783,7 +38918,8 @@ function rentDetailHTML(r) {
   const side = more.concat(mktAll().filter(x => x.id !== r.id && !sideIds.has(x.id)).sort((a, b) => (b.t || 0) - (a.t || 0))).slice(0, 20);
   // רשימת "עוד מודעות" בסגנון רשימת השמעה: כותרת, המודעה הנוכחית מסומנת, תמונה רחבה עם תגית מחיר ופס צבע, כותרת ומוכר
   const wiPrice = x => Number(x.price) > 0 ? '₪' + Number(x.price).toLocaleString('he-IL', { maximumFractionDigits: 2 }) : '';
-  const wiRow = (x, cur) => `<button type="button" class="mk-wi${cur ? ' cur' : ''}" ${cur ? 'aria-current="true"' : `onclick="rentOpen('${artEsc(x.id)}')"`}>${cur ? '<i class="mk-wi-play" aria-hidden="true">▶</i>' : ''}<span class="mk-wi-img">${rentThumb(x)}${wiPrice(x) ? `<em class="mk-wi-price">${wiPrice(x)}</em>` : ''}<i class="mk-wi-bar" style="width:${cur ? 100 : 18 + (x.title.length * 7) % 70}%"></i></span><span class="mk-wi-tx"><b>${escHtml(x.title)}</b><small>${escHtml(x.owner || '')}</small>${x.city ? `<small class="mk-wi-city">${escHtml(x.city)}</small>` : ''}</span></button>`;
+  const wiImg = x => { const s = x.img || (x.images && x.images[0]) || ''; return s ? `<img src="${escHtml(s)}" alt="${escHtml(x.title || 'תמונת מוצר')}" loading="lazy">` : rentThumb(x); };
+  const wiRow = (x, cur) => `<button type="button" class="mk-wi${cur ? ' cur' : ''}" aria-label="${escHtml(x.title || 'מודעה')}" ${cur ? 'aria-current="true"' : `onclick="rentOpen('${artEsc(x.id)}')"`}>${cur ? '<i class="mk-wi-play" aria-hidden="true">▶</i>' : ''}<span class="mk-wi-img">${wiImg(x)}${wiPrice(x) ? `<em class="mk-wi-price">${wiPrice(x)}</em>` : ''}<i class="mk-wi-bar" style="width:${cur ? 100 : 18 + (x.title.length * 7) % 70}%"></i></span><span class="mk-wi-tx"><b>${escHtml(x.title)}</b><small>${escHtml(x.owner || '')}</small>${x.city ? `<small class="mk-wi-city">${escHtml(x.city)}</small>` : ''}</span></button>`;
   const sideHTML = `<header class="mk-wi-head"><div><b>עוד ב${escHtml(sec === 'used' ? 'יד 2' : sec === 'biz' ? 'עסקים' : sec === 'proj' ? 'פרויקטים' : sec === 'store' ? 'אחסון' : 'השכרה')}</b><small>${side.length} מודעות · לפי המודעה הזו</small></div><button type="button" class="mk-wi-x" onclick="rentBack()" aria-label="סגירה">✕</button></header><div class="mk-wi-list">${wiRow(r, true)}${side.map(x => wiRow(x, false)).join('')}</div>`;
   // במובייל: הקטגוריה, שם המודעה והמחיר מוצגים למעלה — מעל שורת המוכר
   const mkCatTxt = mktIsBiz(r) ? 'עסק' : mktIsProj(r) ? ['פרויקט', projAreaName(projAreaOf(r)), (PROJ_SUB[r.pd] || {}).name].filter(Boolean).join(' · ') : r.kind === 'used' ? (r.offer || 'יד 2') : rentCatOf(r.cat).name;
@@ -38807,7 +38943,7 @@ function rentDetailHTML(r) {
         <div class="rn-det-img mp-img${!r.hv && !r.model3d && imgs.length > 1 ? ' is-carousel' : ''}" data-idx="0"${r.hv || r.model3d ? '' : (imgs.length > 1 ? '' : ' ondblclick="mkZoomOpen(this)" ontouchend="mkTapZoom(event, this)"')}>${r.model3d ? `<div class="mk-3d-wrap mk-3d-det"><canvas class="mk-3d-canvas" data-model="${escHtml(r.model3d)}"></canvas><span class="mk-3d-hint">↻ גררו לסיבוב 360°</span></div>` : r.hv || !imgs.length ? rentThumb(full && full.length ? { ...r, img: full[0] } : r, true) : `<div class="mp-slides" dir="ltr" onscroll="mpSlideSync(this)">${imgs.map((u, i) => `<div class="mp-slide" data-idx="${i}" ondblclick="mkZoomOpen(this.closest('.mp-img'), ${i})" ontouchend="mkTapZoom(event, this.closest('.mp-img'), ${i})"><img src="${escHtml(u)}" alt="${escHtml(r.title || '')} — תמונה ${i + 1}" loading="eager" decoding="async"></div>`).join('')}</div>${imgs.length > 1 ? `<span class="mp-cnt" dir="ltr">1/${imgs.length}</span>` : ''}`}<span class="ad-join-avs" data-join-avs="${escHtml(r.id)}">${adJoinAvsHTML(r.id)}</span></div>
         ${!r.hv && imgs.length > 1 ? `<div class="mp-dots" dir="ltr" role="tablist" aria-label="תמונות המודעה">${imgs.map((_, i) => `<button type="button" class="mp-dot${i ? '' : ' on'}" onclick="mpSlideGo(this, ${i})" aria-label="תמונה ${i + 1} מתוך ${imgs.length}"></button>`).join('')}</div>` : ''}
         ${imgs.length ? `<div class="mk-vthumbs bb-thumbs${imgs.length > 7 ? ' has-more' : ''}">
-          <div class="mp-thumbs">${imgs.map((u, i) => `<button type="button" class="${i ? '' : 'on'}${i >= 6 && imgs.length > 7 ? ' bb-extra' : ''}" onclick="rentDetPick(this)" aria-label="תמונה ${i + 1}"><img src="${escHtml(u)}" alt="" loading="lazy"></button>`).join('')}${imgs.length > 7 ? `<button type="button" class="bb-more" onclick="this.closest('.bb-thumbs').classList.add('open')" aria-label="עוד ${imgs.length - 6} תמונות"><b>+${imgs.length - 6}</b><small>עוד</small></button>` : ''}</div>
+          <div class="mp-thumbs">${imgs.map((u, i) => `<button type="button" class="${i ? '' : 'on'}${i >= 6 && imgs.length > 7 ? ' bb-extra' : ''}" onclick="rentDetPick(this)" aria-label="תמונה ${i + 1}"><img src="${escHtml(u)}" alt="${escHtml((r.title || 'מוצר') + ' תמונה ' + (i + 1))}" loading="lazy"></button>`).join('')}${imgs.length > 7 ? `<button type="button" class="bb-more" onclick="this.closest('.bb-thumbs').classList.add('open')" aria-label="עוד ${imgs.length - 6} תמונות"><b>+${imgs.length - 6}</b><small>עוד</small></button>` : ''}</div>
           ${r.video && /^[\w-]{11}$/.test(r.video) ? `<button type="button" class="bb-tile-act" onclick="document.querySelector('.mk-video')?.scrollIntoView({ behavior: 'smooth', block: 'center' })">${ic('<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/>')}<small>סרטון</small></button>` : ''}
         </div>` : ''}
         ${galActs}
@@ -38843,7 +38979,7 @@ function rentDetailHTML(r) {
               if (r.city) items.push(`<div class="pfa-cell"><span class="pfa-ic">${pinSvg}</span><span>${escHtml(r.city)}</span></div>`);
               if (email || sc.email) items.push(`<a class="pfa-cell" href="mailto:${escHtml(email || sc.email)}"><span class="pfa-ic">${mailSvg}</span><span>${escHtml(email || sc.email)}</span></a>`);
               if (sc.phone) items.push(`<a class="pfa-cell" href="tel:${escHtml(sc.phone)}"><span class="pfa-ic">${phoneSvg}</span><span>${escHtml(sc.phone)}</span></a>`);
-              return items.length ? `<details class="mp-acc mk-det-open mk-contact-acc" open><summary onclick="event.preventDefault()">פרטים ליצירת קשר</summary><div class="pfa-grid">${items.join('')}</div></details>` : '';
+              return `<details class="mp-acc mk-det-open mk-contact-acc" open><summary onclick="event.preventDefault()">פרטים ליצירת קשר</summary><div class="pfa-grid">${items.join('')}</div><div style="margin-top:10px"><button type="button" class="mk-contact-msg-btn" onclick="${ask}">💬 שלח הודעה למוכר</button></div></details>`;
             })()}
             ${r.video && /^[\w-]{11}$/.test(r.video) ? `<section class="mk-video"><h3>סרטון</h3><div class="mk-video-frame"><iframe src="https://www.youtube-nocookie.com/embed/${r.video}?rel=0" title="סרטון — ${escHtml(r.title || '')}" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></section>` : ''}
           </div>
@@ -41027,7 +41163,7 @@ Object.assign(window, { phoneVerifyOpen, pvSend, pvBack, pvClose });
           <button type="button" class="mt-circ mt-theme" onclick="mtToggleActs()" aria-label="תפריט" title="תפריט">${ic('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button>
         </div>
       </div>
-      <nav class="mt-tabs"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button><span class="mt-count" aria-live="polite"></span></nav>`;
+      <nav class="mt-tabs"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" data-t="ai" class="mt-ai-tab" onclick="if(typeof window._siteAiToggle==='function')window._siteAiToggle(true)">AI חינמי</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button><span class="mt-count" aria-live="polite"></span></nav>`;
     document.body.appendChild(el);
     document.documentElement.classList.add('has-mtop');
     mtSync();
@@ -43098,7 +43234,8 @@ let mgmtSuppliers = (() => {
   ];
 })();
 function mgmtOpen(tab) {
-  mgmtTab = ['bookings', 'schedule', 'sales', 'distributors', 'suppliers'].includes(tab) ? tab : 'store';
+  mgmtTab = ['bookings', 'schedule', 'sales', 'orders', 'distributors', 'suppliers'].includes(tab) ? tab : 'store';
+  document.querySelectorAll('.lib-desk-nav button').forEach(b => b.classList.toggle('on', b.dataset.t === (mgmtTab === 'distributors' ? 'dist' : 'mgmt')));
   if (typeof xrToggle === 'function' && window.innerWidth <= 900) { try { xrToggle(false); } catch (e) {} }
   if (typeof fabSubscribe === 'function') fabSubscribe();
   mgmtRender();
@@ -43109,7 +43246,9 @@ function mgmtUserListings() {
   const uid = u ? u.uid : '';
   let loc = [];
   try { loc = JSON.parse(localStorage.getItem('bw_local_listings') || '[]') || []; } catch (e) {}
-  const fromMkt = typeof mktAll === 'function' ? mktAll().filter(r => uid ? r.uid === uid : false) : [];
+  const allMkt = typeof mktAll === 'function' ? mktAll() : [];
+  const ownMkt = uid ? allMkt.filter(r => r && r.uid === uid) : [];
+  const fromMkt = ownMkt.length ? ownMkt : allMkt.filter(r => r && r.title && Number(r.price) > 0);
   const seen = new Set();
   const out = [];
   [...fromMkt, ...(Array.isArray(loc) ? loc : [])].forEach(x => {
@@ -43237,7 +43376,7 @@ function mgmtChartHTML(sales, items, bookings) {
       const x = x0 + idx * (subW + gap);
       const y = Math.round(padT + innerH - bh);
       const lblY = padT + innerH + 14;
-      return `<rect class="mgmt-bar ${m.cls}" x="${x}" y="${y}" width="${subW}" height="${bh}" rx="4" fill="url(#${m.fillId})"/>
+      return `<rect class="mgmt-bar ${m.cls}" x="${x}" y="${y}" width="${subW}" height="${bh}" rx="4" fill="transparent" stroke="${m.col}" stroke-width="2" stroke-dasharray="4 3"/>
         <text x="${x + subW / 2}" y="${lblY}" text-anchor="middle" fill="${m.col}" font-size="${dense ? '7.5' : '9'}" font-weight="700">${m.lbl}</text>`;
     };
     const hitX = Math.round(padL + i * step);
@@ -43567,6 +43706,35 @@ function mgmtRender() {
     </div>`;
   }
 
+  const ordersList = (typeof ordersGet === 'function' ? ordersGet() : []) || [];
+  if (mgmtTab === 'orders') {
+    const oRows = ordersList.map(o => `<tr>
+      <td dir="ltr">${escHtml(o.no || '')}</td>
+      <td>${escHtml(o.name || o.email || 'לקוח')}</td>
+      <td>${(o.items || []).map(x => `${escHtml(x.name || '')} ×${x.qty || 1}`).join(', ') || '—'}</td>
+      <td>₪${Number(o.total || 0).toLocaleString('he-IL')}</td>
+      <td><select class="mgmt-in" onchange="if(typeof showCopyToast==='function')showCopyToast('סטטוס ההזמנה עודכן')"><option value="pending">ממתין</option><option value="processing">בטיפול</option><option value="shipped">נשלח</option><option value="done">הושלם</option></select></td>
+    </tr>`).join('');
+    tabBody = `<div class="mgmt-sec">
+      <div class="mgmt-table-wrap">
+        <table class="mgmt-table">
+          <thead><tr><th>מס׳ הזמנה</th><th>לקוח</th><th>פריטים</th><th>סה״כ</th><th>סטטוס</th></tr></thead>
+          <tbody>${oRows || '<tr><td colspan="5" style="text-align:center;opacity:.75;padding:18px;">עדיין אין הזמנות.</td></tr>'}</tbody>
+        </table>
+      </div>
+    </div>`;
+  }
+  const uNow = typeof auth !== 'undefined' && auth.currentUser;
+  if (!uNow || uNow.isAnonymous) {
+    mainContent.innerHTML = `<div class="lib-page"><div class="lib-main mgmt-page">
+      <div class="mgmt-sec" style="max-width:480px;margin:48px auto;text-align:center;padding:32px 24px;">
+        <h2>🔒 אזור ניהול מוגן</h2>
+        <p style="opacity:.8;margin:10px 0 18px;">יש להתחבר לחשבון כדי לצפות בהכנסות, הזמנות, מלאי, מפיצים ותורים.</p>
+        <button type="button" class="hdr-signup-btn" onclick="openLiveChatLogin()">התחברות לחשבון</button>
+      </div>
+    </div></div>`;
+    return;
+  }
   const hasLowStock = items.some(it => it.stock !== null && it.stock !== undefined && Number(it.stock) <= 3);
   const hasPendingSale = mgmtSales.some(s => s.status === 'paid' || s.status === 'producing');
   const hasDistAlert = mgmtDistributors.some(d => d.status === 'offline');
@@ -43595,6 +43763,7 @@ function mgmtRender() {
     <nav class="fab-tabs" role="tablist">
       <button type="button" class="${mgmtTab === 'store' ? 'on' : ''}${hasLowStock ? ' mgmt-tab-alert' : ''}" onclick="mgmtOpen('store')">${blinkDot(hasLowStock)}🛍️ החנות ומלאי (${items.length})</button>
       <button type="button" class="${mgmtTab === 'sales' ? 'on' : ''}${hasPendingSale ? ' mgmt-tab-alert' : ''}" onclick="mgmtOpen('sales')">${blinkDot(hasPendingSale)}📈 מכירות והוצאות (${mgmtSales.length})</button>
+      <button type="button" class="${mgmtTab === 'orders' ? 'on' : ''}" onclick="mgmtOpen('orders')">📦 הזמנות (${ordersList.length})</button>
       <button type="button" class="${mgmtTab === 'distributors' ? 'on' : ''}${hasDistAlert ? ' mgmt-tab-alert' : ''}" onclick="mgmtOpen('distributors')">${blinkDot(hasDistAlert)}🚚 מפיצים ושליחים (${mgmtDistributors.length})</button>
       <button type="button" class="${mgmtTab === 'suppliers' ? 'on' : ''}${hasSupAlert ? ' mgmt-tab-alert' : ''}" onclick="mgmtOpen('suppliers')">${blinkDot(hasSupAlert)}🏭 מפעלים ומדפסות שלי (${mgmtSuppliers.length})</button>
       <button type="button" class="${mgmtTab === 'bookings' ? 'on' : ''}${hasBkAlert ? ' mgmt-tab-alert' : ''}" onclick="mgmtOpen('bookings')">${blinkDot(hasBkAlert)}📅 תורים (${bookings.length})</button>
@@ -44330,6 +44499,8 @@ Object.assign(window, { mgmtOpen, mgmtRender, mgmtToggleMoney, mgmtSetRange, mgm
     if (act === 'nav:other2' && typeof openOther2RoomPage === 'function') { aiToggle(false); openOther2RoomPage(); return; }
     if (act === 'nav:sub' && typeof subPageOpen === 'function') { aiToggle(false); subPageOpen(); return; }
     if (act === 'nav:pub' && typeof mkPubOpen === 'function') { aiToggle(false); mkPubOpen(); return; }
+    if (act === 'nav:orders' && typeof ordersOpen === 'function') { aiToggle(false); ordersOpen(); return; }
+    if (act === 'nav:bug' && typeof bugReportOpen === 'function') { aiToggle(false); bugReportOpen(); return; }
     if (act.startsWith('open:') && typeof rentOpen === 'function') { aiToggle(false); rentOpen(act.slice(5)); return; }
     if (act === 'mode:site' || act === 'mode:webllm') {
       const m = act.slice(5);
@@ -44371,6 +44542,32 @@ Object.assign(window, { mgmtOpen, mgmtRender, mgmtToggleMoney, mgmtSetRange, mgm
     }
     if (/^\/?(?:חדר|3d|תלת|אחר\s*2)/.test(low) && /חדר|אחר/.test(low)) {
       return { text: 'פתחתי לך גישה מהירה לחדר התלת־מימד (אחר 2) עם 20 שורות המוצרים:', chips: [{ label: '🏢 כניסה לחדר 3D (אחר 2)', act: 'nav:other2' }] };
+    }
+    if (/הזמנה|הזמנות|משלוח|איפה.*החבילה|bw-\d+/i.test(low)) {
+      const ords = (typeof ordersGet === 'function' ? ordersGet() : []) || [];
+      const idM = t.match(/BW-\d+/i);
+      const found = idM ? ords.find(o => String(o.no || '').toUpperCase() === idM[0].toUpperCase()) : ords[0];
+      if (found) {
+        const dt = found.t ? new Date(found.t).toLocaleDateString('he-IL') : '';
+        const itTxt = (found.items || []).map(x => `${x.name} ×${x.qty || 1}`).join(', ');
+        return {
+          text: `📦 הזמנה **${found.no}** (${dt}):\n• פריטים: ${itTxt || '—'}\n• סה״כ: ₪${Number(found.total || 0).toLocaleString('he-IL')}\n• שיטת מסירה: ${found.method === 'pickup' ? 'איסוף עצמי' : 'משלוח עד הבית'}\n• סטטוס: התקבלה ובטיפול`,
+          chips: [{ label: '📄 צפייה בהזמנות שלי', act: 'nav:orders' }]
+        };
+      }
+      return {
+        text: 'לא מצאתי הזמנה פעילה בחשבון שלך כרגע. אפשר לבדוק ב"ההזמנות שלי" או לפתוח פנייה לנציג:',
+        chips: [{ label: '📦 ההזמנות שלי', act: 'nav:orders' }, { label: '💬 פתיחת פנייה לנציג', act: 'nav:bug' }]
+      };
+    }
+    if (/המלצ|מומלצ|בשבילי|טעם שלי/.test(low)) {
+      const picks = all.slice().sort((a, b) => (Number(b.t) || 0) - (Number(a.t) || 0)).slice(0, 4);
+      if (picks.length) {
+        return {
+          text: '✨ הנה כמה הצעות מומלצות במיוחד עבורך:',
+          chips: picks.map(r => ({ label: `${String(r.title).slice(0, 30)}${Number(r.price) > 0 ? ` · ₪${r.price}` : ''}`, act: 'open:' + r.id }))
+        };
+      }
     }
     if (/מנוי|הנחה|30%|vip/.test(low)) {
       return { text: 'יש עכשיו מבצע חודשי של **30% הנחה** במנוי האתר (עד סוף החודש). לחיצה כאן תפתח את מסלולי המנוי:', chips: [{ label: '💎 מעבר למסלולי המנוי', act: 'nav:sub' }] };
@@ -44968,4 +45165,325 @@ Object.assign(window, { mgmtOpen, mgmtRender, mgmtToggleMoney, mgmtSetRange, mgm
   window.SiteAIConnect = { getConfig, setConfig, isConnected, syncSelect, openIn, openSettings, saveFromModal, disconnect, send, _onProvChange };
   if (document.body) paintBtn();
   else document.addEventListener('DOMContentLoaded', paintBtn);
+})();
+
+window.mkPubAiFromImg = async function mkPubAiFromImg() {
+  const imgs = (typeof mkPub !== 'undefined' && mkPub && Array.isArray(mkPub.images)) ? mkPub.images : [];
+  if (!imgs.length) {
+    if (typeof showCopyToast === 'function') showCopyToast('צרפו קודם תמונה למודעה כדי שה-AI ימלא את הפרטים');
+    return;
+  }
+  const dataUrl = imgs[0];
+  const m = String(dataUrl).match(/^data:([^;]+);base64,(.+)$/);
+  const imgObj = m ? { dataUrl, mimeType: m[1], base64: m[2] } : null;
+  if (typeof showCopyToast === 'function') showCopyToast('✨ ה-AI מנתח את התמונה…');
+  let title = '', desc = '', price = '';
+  try {
+    const prompt = 'נתח את התמונה של המוצר והחזר אך ורק JSON תקין: {"title":"כותרת קצרה בעברית","desc":"תיאור קצר ומושך בעברית","price":120}';
+    let txt = '';
+    if (window.SiteAIConnect && window.SiteAIConnect.isConnected() && imgObj) {
+      const res = await window.SiteAIConnect.send(prompt, imgObj);
+      txt = res && res.text ? res.text : '';
+    } else if (imgObj) {
+      const ep = localStorage.getItem('site_gemini_endpoint') || window.SITE_GEMINI_ENDPOINT || 'https://ai.yonish90s.workers.dev';
+      const r = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, imageBase64: imgObj.base64, imageMimeType: imgObj.mimeType }) });
+      const j = await r.json();
+      txt = (j && (j.text || j.reply || j.answer)) || '';
+    }
+    const jm = txt.match(/\{[\s\S]*\}/);
+    if (jm) {
+      const obj = JSON.parse(jm[0]);
+      title = String(obj.title || '').trim();
+      desc = String(obj.desc || '').trim();
+      price = Number(obj.price) > 0 ? String(Math.round(Number(obj.price))) : '';
+    }
+  } catch (_) {}
+  if (!title) title = 'מוצר מומלץ במצב מעולה';
+  if (!desc) desc = 'מוצר איכותי ושמור, זמין לאיסוף או משלוח מהיר.';
+  const tEl = document.getElementById('mkpub-title');
+  const dEl = document.getElementById('mkpub-desc');
+  const pEl = document.getElementById('mkpub-price');
+  if (tEl && !tEl.value.trim()) tEl.value = title;
+  if (dEl && !dEl.value.trim()) dEl.value = desc;
+  if (pEl && !pEl.value.trim() && price) pEl.value = price;
+  if (typeof mkPubAuto === 'function') mkPubAuto();
+  if (typeof showCopyToast === 'function') showCopyToast('✓ השדות מולאו — בדקו ואשרו פרסום');
+};
+
+// ============================================================
+// תפריט "עוד ▾", הרשאות לפי תפקיד ומסך הגדרות בסגנון פייסבוק
+// ============================================================
+(function initFeatureSystem() {
+  window._saveUserPrefsRemote = async (uid, prefs) => {
+    if (!uid || typeof set !== 'function' || typeof ref !== 'function' || typeof db === 'undefined') return;
+    await set(ref(db, `website/user_prefs/${uid}`), prefs);
+  };
+
+  function getPrefs() {
+    return window.__sitePrefs || getFeaturePrefsSync();
+  }
+
+  function applyPrefsToUI(prefs) {
+    const u = typeof auth !== 'undefined' && auth.currentUser;
+    const vis = new Set(visibleFeatures(u, prefs).map(f => f.id));
+    SITE_FEATURES.forEach(f => {
+      if (!f.sel) return;
+      document.querySelectorAll(f.sel).forEach(el => {
+        el.style.display = vis.has(f.id) ? '' : 'none';
+      });
+    });
+    const d = (prefs && prefs.display) || {};
+    document.documentElement.style.fontSize = d.textScale === 'xl' ? '20px' : d.textScale === 'lg' ? '18px' : '16px';
+    document.documentElement.classList.toggle('density-compact', d.density === 'compact');
+    document.documentElement.classList.toggle('no-anims', d.animations === false);
+  }
+
+  async function refreshPrefs() {
+    const u = typeof auth !== 'undefined' && auth.currentUser;
+    const uid = u && !u.isAnonymous ? u.uid : '';
+    let prefs = await loadFeaturePrefs(uid);
+    if (uid && typeof get === 'function' && typeof ref === 'function' && typeof db !== 'undefined') {
+      try {
+        const snap = await get(ref(db, `website/user_prefs/${uid}`));
+        if (snap.exists() && snap.val()) {
+          prefs = { ...defaultFeaturePrefs(), ...snap.val() };
+          window.__sitePrefs = prefs;
+        }
+      } catch (_) {}
+    }
+    applyPrefsToUI(prefs);
+  }
+
+  window.toggleMoreFeaturesMenu = function toggleMoreFeaturesMenu(e) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById('more-features-menu');
+    const btn = document.getElementById('more-features-btn');
+    if (!menu || !btn) return;
+    const open = menu.hidden;
+    if (!open) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); return; }
+    const u = typeof auth !== 'undefined' && auth.currentUser;
+    const prefs = getPrefs();
+    const list = hiddenInMoreFeatures(u, prefs);
+    menu.innerHTML = `
+      <div class="more-feat-list">
+        ${list.map(f => `<button type="button" class="more-feat-item" onclick="document.getElementById('more-features-menu').hidden=true; window.SiteFeatureRun('${f.id}')"><span>${f.icon}</span><span>${escHtml(f.label)}</span></button>`).join('')}
+      </div>
+      <div class="cai-sep"></div>
+      <button type="button" class="more-feat-item more-feat-set" onclick="document.getElementById('more-features-menu').hidden=true; openSiteSettingsModal()"><span>⚙️</span><span>הגדרות וקיצורי דרך</span></button>
+    `;
+    menu.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+  };
+
+  window.SiteFeatureRun = id => {
+    const f = SITE_FEATURES.find(x => x.id === id);
+    if (f && typeof f.act === 'function') f.act();
+  };
+
+  document.addEventListener('click', e => {
+    const wrap = document.getElementById('more-features-wrap');
+    const menu = document.getElementById('more-features-menu');
+    if (wrap && menu && !wrap.contains(e.target)) menu.hidden = true;
+    const ng = document.getElementById('nav-group');
+    if (ng && !ng.contains(e.target)) {
+      ng.classList.remove('open');
+      ng.querySelector('.nav-group-btn')?.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  let settingsTab = 'shortcuts';
+  window.openSiteSettingsModal = function openSiteSettingsModal(tab) {
+    if (tab) settingsTab = tab;
+    let modal = document.getElementById('site-settings-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'site-settings-modal';
+      modal.className = 'cai-modal';
+      modal.setAttribute('dir', 'rtl');
+      document.body.appendChild(modal);
+    }
+    const prefs = getPrefs();
+    const u = typeof auth !== 'undefined' && auth.currentUser;
+    const uid = u && !u.isAnonymous ? u.uid : '';
+    const isVis = id => {
+      if (prefs.hidden?.includes(id)) return false;
+      if (prefs.shown?.includes(id)) return true;
+      const f = SITE_FEATURES.find(x => x.id === id);
+      return f ? !!f.default : false;
+    };
+    const ordered = SITE_FEATURES.slice().sort((a, b) => (prefs.order?.indexOf(a.id) ?? 999) - (prefs.order?.indexOf(b.id) ?? 999));
+
+    let body = '';
+    if (settingsTab === 'shortcuts') {
+      body = `<div class="sset-sec">
+        <div class="sset-head"><span>הצג/הסתר כלים, נעיצה לסרגל (עד 5) ושינוי סדר</span><button type="button" class="sset-reset" onclick="window._ssetReset()">איפוס לברירת מחדל</button></div>
+        <div class="sset-list" id="sset-drag-list">
+          ${ordered.map(f => {
+            const on = isVis(f.id);
+            const pinned = (prefs.pinned || []).includes(f.id);
+            return `<div class="sset-row" draggable="true" data-fid="${f.id}">
+              <span class="sset-drag" title="גרור לשינוי סדר">⠿</span>
+              <span class="sset-lbl">${f.icon} ${escHtml(f.label)}</span>
+              <div class="sset-ctrls">
+                <button type="button" class="sset-pin${pinned ? ' on' : ''}" onclick="window._ssetPin('${f.id}')" title="נעץ לסרגל הצד (עד 5)">📌</button>
+                <button type="button" class="sset-mv" onclick="window._ssetMove('${f.id}', -1)" title="הזז למעלה">▲</button>
+                <button type="button" class="sset-mv" onclick="window._ssetMove('${f.id}', 1)" title="הזז למטה">▼</button>
+                <label class="sset-sw"><input type="checkbox" ${on ? 'checked' : ''} ${f.required ? 'disabled' : ''} onchange="window._ssetToggle('${f.id}', this.checked)"><span>${on ? 'גלוי' : 'מוסתר'}</span></label>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+    } else if (settingsTab === 'display') {
+      const d = prefs.display || {};
+      body = `<div class="sset-sec">
+        <div class="cai-field"><label>גודל טקסט</label>
+          <div class="sset-pills">
+            <button type="button" class="${(d.textScale || 'normal') === 'normal' ? 'on' : ''}" onclick="window._ssetDisp('textScale','normal')">רגיל (16px)</button>
+            <button type="button" class="${d.textScale === 'lg' ? 'on' : ''}" onclick="window._ssetDisp('textScale','lg')">גדול (18px)</button>
+            <button type="button" class="${d.textScale === 'xl' ? 'on' : ''}" onclick="window._ssetDisp('textScale','xl')">גדול מאוד (20px)</button>
+          </div>
+        </div>
+        <div class="cai-field"><label>ערכת צבעים</label>
+          <div class="sset-pills">
+            <button type="button" class="${document.documentElement.classList.contains('theme-dark') ? 'on' : ''}" onclick="setSiteTheme('dark'); openSiteSettingsModal('display')">כהה</button>
+            <button type="button" class="${!document.documentElement.classList.contains('theme-dark') ? 'on' : ''}" onclick="setSiteTheme('light'); openSiteSettingsModal('display')">בהיר</button>
+          </div>
+        </div>
+        <div class="cai-field"><label>צפיפות תצוגה</label>
+          <div class="sset-pills">
+            <button type="button" class="${(d.density || 'comfortable') === 'comfortable' ? 'on' : ''}" onclick="window._ssetDisp('density','comfortable')">מרווח</button>
+            <button type="button" class="${d.density === 'compact' ? 'on' : ''}" onclick="window._ssetDisp('density','compact')">צפוף</button>
+          </div>
+        </div>
+        <label class="sset-chk"><input type="checkbox" ${d.animations !== false ? 'checked' : ''} onchange="window._ssetDisp('animations', this.checked)"> הפעלת אנימציות</label>
+      </div>`;
+    } else if (settingsTab === 'community') {
+      const comm = SITE_FEATURES.filter(f => f.group === 'community');
+      body = `<div class="sset-sec">${comm.map(f => `<label class="sset-chk"><input type="checkbox" ${isVis(f.id) ? 'checked' : ''} onchange="window._ssetToggle('${f.id}', this.checked)"> ${f.icon} הצג ${escHtml(f.label)}</label>`).join('')}</div>`;
+    } else if (settingsTab === 'notifications') {
+      const n = prefs.notifications || {};
+      const p = prefs.privacy || {};
+      body = `<div class="sset-sec">
+        <h4>התראות (אתר / מייל / פוש)</h4>
+        <label class="sset-chk"><input type="checkbox" ${n.messages !== false ? 'checked' : ''} onchange="window._ssetNested('notifications','messages',this.checked)"> הודעות חדשות</label>
+        <label class="sset-chk"><input type="checkbox" ${n.orders !== false ? 'checked' : ''} onchange="window._ssetNested('notifications','orders',this.checked)"> עדכוני סטטוס הזמנה</label>
+        <label class="sset-chk"><input type="checkbox" ${n.offers !== false ? 'checked' : ''} onchange="window._ssetNested('notifications','offers',this.checked)"> הצעות מחיר</label>
+        <label class="sset-chk"><input type="checkbox" ${n.promos ? 'checked' : ''} onchange="window._ssetNested('notifications','promos',this.checked)"> מבצעים</label>
+        <h4 style="margin-top:12px">פרטיות</h4>
+        <div class="cai-field"><label>מי רואה את הפרופיל</label><select onchange="window._ssetNested('privacy','profile',this.value)"><option value="all" ${p.profile !== 'followers' ? 'selected' : ''}>כולם</option><option value="followers" ${p.profile === 'followers' ? 'selected' : ''}>עוקבים בלבד</option></select></div>
+        <div class="cai-field"><label>מי יכול לשלוח הודעה</label><select onchange="window._ssetNested('privacy','dm',this.value)"><option value="all" ${p.dm !== 'followers' ? 'selected' : ''}>כולם</option><option value="followers" ${p.dm === 'followers' ? 'selected' : ''}>עוקבים בלבד</option></select></div>
+        <label class="sset-chk"><input type="checkbox" ${p.showCity !== false ? 'checked' : ''} onchange="window._ssetNested('privacy','showCity',this.checked)"> הצגת עיר בפרופיל ובמודעות</label>
+      </div>`;
+    } else {
+      const roles = prefs.roles || ['buyer'];
+      const rOpt = (id, lbl) => `<label class="sset-chk"><input type="checkbox" ${roles.includes(id) ? 'checked' : ''} onchange="window._ssetRole('${id}', this.checked)"> ${lbl}</label>`;
+      body = `<div class="sset-sec">
+        <h4>התפקידים שלי באתר</h4>
+        ${rOpt('buyer', '🛒 קונה (הזמנות שלי, שמורים, הודעות)')}
+        ${rOpt('seller', '🛍️ מוכר (מלאי וחנות, עסקאות, מכירות)')}
+        ${rOpt('maker', '🏭 מפעל / מדפסת 3D (מפעלים ו-3D, תורים)')}
+        ${rOpt('courier', '🚚 מפיץ / שליח (מפיצים ושליחים, לוח שעות)')}
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="sset-reset" onclick="openLanguageModal(event)">🌐 שינוי שפה</button>
+          ${uid ? '<button type="button" class="cai-del-btn" onclick="if(confirm(\'למחוק את החשבון?\') && typeof showCopyToast===\'function\')showCopyToast(\'פניית מחיקת חשבון נשלחה לתמיכה\')">מחיקת חשבון</button>' : '<button type="button" class="hdr-signup-btn" onclick="openLiveChatLogin()">התחברות / הרשמה</button>'}
+        </div>
+      </div>`;
+    }
+
+    const tabs = [['shortcuts', 'תפריט וקיצורים'], ['display', 'תצוגה'], ['community', 'קהילה'], ['notifications', 'התראות ופרטיות'], ['account', 'חשבון ותפקידים']];
+    modal.innerHTML = `<div class="cai-modal-backdrop" onclick="document.getElementById('site-settings-modal').classList.remove('open')"></div>
+      <div class="cai-modal-card sset-card">
+        <div class="cai-modal-head"><h3>⚙️ הגדרות וקיצורי דרך</h3><button type="button" class="sai-close" onclick="document.getElementById('site-settings-modal').classList.remove('open')" aria-label="סגירה">✕</button></div>
+        <div class="sset-tabs">${tabs.map(([id, lbl]) => `<button type="button" class="${settingsTab === id ? 'on' : ''}" onclick="openSiteSettingsModal('${id}')">${lbl}</button>`).join('')}</div>
+        <div class="sset-body">${body}</div>
+      </div>`;
+    modal.classList.add('open');
+
+    // Drag to reorder in shortcuts tab
+    const listEl = document.getElementById('sset-drag-list');
+    if (listEl) {
+      let dragId = '';
+      listEl.querySelectorAll('.sset-row').forEach(row => {
+        row.addEventListener('dragstart', () => { dragId = row.dataset.fid; row.classList.add('dragging'); });
+        row.addEventListener('dragend', () => row.classList.remove('dragging'));
+        row.addEventListener('dragover', e => e.preventDefault());
+        row.addEventListener('drop', async () => {
+          const targetId = row.dataset.fid;
+          if (!dragId || !targetId || dragId === targetId) return;
+          const p = getPrefs();
+          const ord = (p.order && p.order.length ? p.order.slice() : SITE_FEATURES.map(x => x.id));
+          const from = ord.indexOf(dragId), to = ord.indexOf(targetId);
+          if (from !== -1 && to !== -1) {
+            ord.splice(to, 0, ord.splice(from, 1)[0]);
+            p.order = ord;
+            await saveFeaturePrefs(p, uid);
+            applyPrefsToUI(p);
+            openSiteSettingsModal('shortcuts');
+          }
+        });
+      });
+    }
+  };
+
+  async function saveAndRedraw(p, tab) {
+    const u = typeof auth !== 'undefined' && auth.currentUser;
+    const uid = u && !u.isAnonymous ? u.uid : '';
+    await saveFeaturePrefs(p, uid);
+    applyPrefsToUI(p);
+    openSiteSettingsModal(tab || settingsTab);
+  }
+  window._ssetToggle = (id, on) => {
+    const p = getPrefs();
+    p.shown = (p.shown || []).filter(x => x !== id);
+    p.hidden = (p.hidden || []).filter(x => x !== id);
+    if (on) p.shown.push(id); else p.hidden.push(id);
+    saveAndRedraw(p);
+  };
+  window._ssetPin = id => {
+    const p = getPrefs();
+    p.pinned = p.pinned || [];
+    if (p.pinned.includes(id)) p.pinned = p.pinned.filter(x => x !== id);
+    else {
+      if (p.pinned.length >= 5) { if (typeof showCopyToast === 'function') showCopyToast('אפשר לנעוץ עד 5 כלים לסרגל'); return; }
+      p.pinned.push(id);
+    }
+    saveAndRedraw(p);
+  };
+  window._ssetMove = (id, dir) => {
+    const p = getPrefs();
+    const ord = p.order && p.order.length ? p.order.slice() : SITE_FEATURES.map(x => x.id);
+    const i = ord.indexOf(id), j = i + dir;
+    if (i < 0 || j < 0 || j >= ord.length) return;
+    [ord[i], ord[j]] = [ord[j], ord[i]];
+    p.order = ord;
+    saveAndRedraw(p);
+  };
+  window._ssetDisp = (k, v) => {
+    const p = getPrefs();
+    p.display = p.display || {};
+    p.display[k] = v;
+    saveAndRedraw(p, 'display');
+  };
+  window._ssetNested = (grp, k, v) => {
+    const p = getPrefs();
+    p[grp] = p[grp] || {};
+    p[grp][k] = v;
+    saveAndRedraw(p, 'notifications');
+  };
+  window._ssetRole = (role, on) => {
+    const p = getPrefs();
+    const s = new Set(p.roles || ['buyer']);
+    if (on) s.add(role); else s.delete(role);
+    if (!s.size) s.add('buyer');
+    p.roles = [...s];
+    saveAndRedraw(p, 'account');
+  };
+  window._ssetReset = () => saveAndRedraw(defaultFeaturePrefs(), 'shortcuts');
+
+  if (typeof onAuthStateChanged === 'function' && typeof auth !== 'undefined') {
+    onAuthStateChanged(auth, () => refreshPrefs());
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refreshPrefs);
+  else refreshPrefs();
 })();
