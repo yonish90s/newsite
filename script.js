@@ -28703,7 +28703,7 @@ function toggleSiteTheme() {
 }
 // מצב תצוגה: בהיר / כהה / לפי המכשיר (מתעדכן לבד כשהמכשיר עובר בין בהיר לכהה)
 function setSiteTheme(mode) {
-  if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'light';
+  if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'dark';
   window.__deskThemeManual = true;
   document.documentElement.dataset.themeMode = mode;
   try { localStorage.setItem('site_theme', mode); } catch (e) {}
@@ -28715,7 +28715,7 @@ function applySiteTheme() {
   const dc = document.getElementById('dark-css'); if (dc) { if (!dc.getAttribute('href')) dc.href = dc.dataset.href; dc.media = dark ? 'all' : 'not all'; }
   document.documentElement.classList.toggle('theme-dark', dark);
   document.body?.classList.toggle('light-mode', !dark);
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#000000' : '#ffffff');
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#121316' : '#ffffff');
 }
 applySiteTheme();
 try { window.matchMedia('(max-width: 900px)').addEventListener('change', () => { window.__deskThemeManual = false; applySiteTheme(); }); } catch (e) {}
