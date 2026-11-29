@@ -2,9 +2,10 @@
 // מה שצריך לחבר (Vercel → Project → Settings → Environment Variables):
 //   ANTHROPIC_API_KEY  — למודלי Claude
 //   OPENAI_API_KEY + OPENAI_MODEL   — ל-ChatGPT (OPENAI_MODEL = מזהה המודל שבחרתם)
-//   GEMINI_API_KEY + GEMINI_MODEL   — ל-Gemini
+//   GEMINI_API_KEY + GEMINI_MODEL   — ל-Gemini (אופציונלי: בלעדיהם Gemini עובר דרך ה-Worker gemini-proxy ב-Cloudflare,
+//                                     או דרך GEMINI_PROXY_URL אם הוגדר)
 // בלי מפתח — מוחזר 503 והאתר עובר למצב הדגמה.
-const ALLOWED_ORIGINS = [/^https:\/\/(www\.)?black1white00\.com$/, /^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^http:\/\/localhost(:\d+)?$/];
+const ALLOWED_ORIGINS = [/^https:\/\/(www\.)?black1white00\.com$/, /^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^https:\/\/newsite-f76e2\.(web\.app|firebaseapp\.com)$/, /^http:\/\/localhost(:\d+)?$/];
 const CLAUDE = { 'claude-opus-5-5': 'claude-opus-5-5', 'claude-sonnet-5-5': 'claude-sonnet-5-5', 'claude-haiku-5-5': 'claude-haiku-5-5' };
 const hits = new Map(); // הגבלת קצב פשוטה לכל כתובת IP
 
@@ -16,9 +17,12 @@ function limited(ip) {
 }
 
 module.exports = async function handler(req, res) {
-  if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
   const origin = req.headers.origin || '';
   if (origin && !ALLOWED_ORIGINS.some(r => r.test(origin))) return res.status(403).json({ error: 'forbidden' });
+  // האתר מוגש גם מ-Firebase Hosting — שם הקריאה לכאן היא מכתובת אחרת, ולכן צריך אישור CORS
+  if (origin) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); res.setHeader('Access-Control-Allow-Headers', 'content-type'); res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS'); }
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'x';
   if (limited(ip)) return res.status(429).json({ error: 'too_many_requests' });
 
@@ -54,7 +58,21 @@ module.exports = async function handler(req, res) {
     }
     if (model === 'gemini') {
       const key = process.env.GEMINI_API_KEY, m = process.env.GEMINI_MODEL;
-      if (!key || !m) return res.status(503).json({ error: 'not_configured' });
+      if (!key || !m) {
+        // בלי מפתח ב-Vercel — עוברים דרך ה-Worker ב-Cloudflare (המפתח שמור שם כ-secret).
+        // ה-Worker מקבל {prompt} אחד (עד 1500 תווים), אז מצרפים את סוף השיחה לטקסט אחד.
+        const proxy = process.env.GEMINI_PROXY_URL || 'https://gemini-proxy.yoni98321.workers.dev/';
+        let prompt = '';
+        for (let i = msgs.length - 1; i >= 0; i--) {
+          const line = (msgs[i].role === 'assistant' ? 'Assistant: ' : 'User: ') + msgs[i].content + '\n';
+          if (prompt.length + line.length > 1500) { if (!prompt) prompt = line.slice(-1500); break; }
+          prompt = line + prompt;
+        }
+        const r = await fetch(proxy, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: prompt.trim() }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.error) return res.status(502).json({ error: j.error || 'upstream_error' });
+        return res.json({ text: j.text || '' });
+      }
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ contents: msgs.map(x => ({ role: x.role === 'assistant' ? 'model' : 'user', parts: [{ text: x.content }] })) })
