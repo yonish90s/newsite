@@ -28860,25 +28860,27 @@ function deskMegaToggle() {
     el.className = 'desk-mega';
     el.innerHTML = `<div class="dm-bd" onclick="deskMegaClose()"></div>
       <div class="dm-panel" role="dialog" aria-label="תפריט האתר">
-        <div class="dm-cols">
-          <div class="dm-col dm-feat">
+        <div class="dm-cols dm-lov">
+          <div class="dm-col dm-col-plain">
+            <div class="dm-sec-h">גלו באתר</div>
             <button type="button" class="dm-fitem" onclick="deskMegaClose(); mkPubOpen()"><b>פרסום מודעה</b><small>העלאת מודעה חדשה לשוק תוך דקה</small></button>
             <button type="button" class="dm-fitem" onclick="deskMegaClose(); mtTab('home')"><b>השוק — כל המודעות</b><small>יד 2, השכרה, עסקים, פרויקטים ואחסון</small></button>
             <button type="button" class="dm-fitem" onclick="deskMegaClose(); mtTab('deals')"><b>עסקאות והקניות שלי</b><small>מעקב אחר עסקאות, הצעות מחיר וקניות</small></button>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); mtTab('feed')"><b>במעקב</b><small>עדכונים ומודעות ממי שאתם עוקבים אחריו</small></button>
           </div>
-          <div class="dm-col dm-links">
-            <button type="button" onclick="deskMegaClose(); mtTab('feed')">במעקב</button>
-            <button type="button" onclick="deskMegaClose(); if(typeof svdOpen==='function')svdOpen()">שמורים</button>
-            <button type="button" onclick="deskMegaClose(); openMessages()">הודעות</button>
-            <button type="button" onclick="deskMegaClose(); mtTab('details')">אישי</button>
-            <button type="button" onclick="deskMegaClose(); if(typeof openLikesDrawer==='function')openLikesDrawer()">הלייקים שלי</button>
+          <div class="dm-col dm-col-plain">
+            <div class="dm-sec-h">&nbsp;</div>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); if(typeof svdOpen==='function')svdOpen()"><b>שמורים</b><small>מודעות ומוצרים ששמרתם לאחר כך</small></button>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); openMessages()"><b>הודעות</b><small>שיחות ישירות עם מוכרים וקונים</small></button>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); mtTab('details')"><b>אישי</b><small>הפרופיל, המודעות וההגדרות שלכם</small></button>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); if(typeof openLikesDrawer==='function')openLikesDrawer()"><b>הלייקים שלי</b><small>כל מה שאהבתם באתר במקום אחד</small></button>
           </div>
-          <div class="dm-col dm-links">
-            <button type="button" onclick="deskMegaClose(); navigateToPage('page-subscription-main')"><span>מנוי</span><em class="dm-badge">מומלץ</em></button>
-            <button type="button" onclick="deskMegaClose(); if(typeof openHistoryDrawer==='function')openHistoryDrawer()">היסטוריית צפייה</button>
-            <button type="button" onclick="deskMegaClose(); if(typeof openOffersPanel==='function')openOffersPanel()">הצעות</button>
-            <button type="button" onclick="deskMegaClose(); if(typeof homeDateFilterOpen==='function')homeDateFilterOpen()">סינון לפי זמן</button>
-            <button type="button" onclick="deskMegaClose(); openSiteSearch()">חיפוש באתר</button>
+          <div class="dm-col dm-col-hi">
+            <div class="dm-sec-h">כלים ושימושים</div>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); navigateToPage('page-subscription-main')"><b>מנוי באתר <em class="dm-badge">מומלץ</em></b><small>קידום מודעות, חשיפה מוגברת והטבות</small></button>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); openSiteSearch()"><b>חיפוש חכם</b><small>מצאו אנשים, קבוצות, מודעות ועמודים</small></button>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); if(typeof homeDateFilterOpen==='function')homeDateFilterOpen()"><b>סינון לפי זמן</b><small>הצגת מודעות מהיום, השבוע או החודש</small></button>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); if(typeof openOffersPanel==='function')openOffersPanel()"><b>הצעות מחיר</b><small>ניהול הצעות שנשלחו והתקבלו</small></button>
           </div>
         </div>
       </div>`;
@@ -32960,7 +32962,41 @@ function mTabsActive() {
     const top = document.createElement('div');
     top.className = 'site-top';
     top.dataset.active = active; top.dataset.mode = mode;
-    top.innerHTML = typeof storiesBarHTML === 'function' ? storiesBarHTML() : '';
+function lvHeroHTML() {
+  return `<section class="lv-hero" aria-label="שאלה ופרסום מהיר">
+    <h1 class="lv-hero-t">תשאלו, תשתפו, תגלו</h1>
+    <p class="lv-hero-s">מצאו מוצרים, שאלו את העוזר החכם או העלו מודעה לשוק בשנייה.</p>
+    <form class="lv-ask" onsubmit="event.preventDefault(); lvHeroSubmit();">
+      <input id="lv-ask-in" class="lv-ask-in" type="text" placeholder="שאלו כל דבר או כתבו / לפרסום מהיר..." autocomplete="off">
+      <div class="lv-ask-bar">
+        <div class="lv-ask-r">
+          <button type="button" class="lv-plus" onclick="mkPubOpen()" title="פרסום מודעה חדשה" aria-label="פרסום מודעה חדשה">+</button>
+          <button type="button" class="lv-chip" onclick="deskMegaToggle()">תפריט מהיר</button>
+        </div>
+        <div class="lv-ask-l">
+          <button type="button" class="lv-mode" onclick="if(typeof openSiteSearch==='function')openSiteSearch()">חיפוש</button>
+          <button type="submit" class="lv-send" title="שליחה" aria-label="שליחה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
+        </div>
+      </div>
+    </form>
+  </section>`;
+}
+function lvHeroSubmit() {
+  const inp = document.getElementById('lv-ask-in');
+  const q = inp ? inp.value.trim() : '';
+  if (q.startsWith('/')) { if (typeof mkPubOpen === 'function') mkPubOpen(); return; }
+  if (typeof openSiteSearch === 'function') {
+    openSiteSearch();
+    if (q) {
+      setTimeout(() => {
+        const si = document.getElementById('site-search-input');
+        if (si) { si.value = q; if (typeof siteSearchInput === 'function') siteSearchInput(q); }
+      }, 40);
+    }
+  }
+}
+window.lvHeroSubmit = lvHeroSubmit;
+    top.innerHTML = (mode === 'd' ? lvHeroHTML() : '') + (typeof storiesBarHTML === 'function' ? storiesBarHTML() : '');
     mc.prepend(top);
     if (typeof avatarHydrate === 'function') avatarHydrate(top);
     const on = top.querySelector('.hx-tab.on');
