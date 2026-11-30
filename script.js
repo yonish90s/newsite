@@ -33828,7 +33828,6 @@ function askOpen() {
           <button type="button" class="ask-hb" onclick="askClose()" title="סגירה" aria-label="סגירה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </header>
         <div class="ask-msgs" id="ask-msgs"></div>
-        <div class="ask-quick" id="ask-quick"></div>
         <form class="ask-bar" onsubmit="event.preventDefault(); askSend()">
           <textarea id="ask-input" rows="2" maxlength="300" placeholder="שאלו כל דבר… למשל: קח אותי לקומיקס"></textarea>
           <button type="submit" class="ask-send" aria-label="שליחה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -33847,14 +33846,11 @@ function askNew() { askLog = []; askActs = []; askId = ''; askRender(); }
 function askRender() {
   const box = document.getElementById('ask-msgs');
   if (!box) return;
-  const qk = document.getElementById('ask-quick');
-  if (qk && !qk.childElementCount) qk.innerHTML = ASK_QUICK.map((q, i) => `<button type="button" onclick="askQuick(${i})">${escHtml(q[0])}</button>`).join('');
-  const chips = `<div class="ask-sugg">${ASK_SUGG.map(s => `<button type="button" onclick="askSend(${JSON.stringify(s).replace(/"/g, '&quot;')})">${escHtml(s)}</button>`).join('')}</div>`;
   if (!askLog.length) {
-    box.innerHTML = `<div class="ask-empty"><span class="ask-logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4.5 21 11l-7.6 2.6L10.8 21z"/></svg></span><b>התחילו שיחה</b><small>טיפ: ${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'}+K פותח את העוזר מכל מקום באתר</small>${chips}</div>`;
+    box.innerHTML = `<div class="ask-empty"><span class="ask-logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4.5 21 11l-7.6 2.6L10.8 21z"/></svg></span><b>התחילו שיחה</b><small>טיפ: ${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'}+K פותח את העוזר מכל מקום באתר</small></div>`;
     return;
   }
-  box.innerHTML = askLog.map((m, i) => m.typing ? `<div class="ask-m bot ask-typing"><i></i><i></i><i></i></div>` : m.shown != null ? `<div class="ask-m bot">${escHtml(m.shown)}<i class="ask-caret"></i></div>` : `<div class="ask-m ${m.who}">${escHtml(m.text)}${m.items && m.items.length ? askItemsHTML(m.items) : ''}${m.btn != null ? `<button type="button" class="ask-act" onclick="askDo(${m.btn})">${escHtml(m.btnLabel)}</button>` : ''}${m.sugg ? chips : ''}</div>`).join('');
+  box.innerHTML = askLog.map((m, i) => m.typing ? `<div class="ask-m bot ask-typing"><i></i><i></i><i></i></div>` : m.shown != null ? `<div class="ask-m bot">${escHtml(m.shown)}<i class="ask-caret"></i></div>` : `<div class="ask-m ${m.who}">${escHtml(m.text)}${m.items && m.items.length ? askItemsHTML(m.items) : ''}${m.btn != null ? `<button type="button" class="ask-act" onclick="askDo(${m.btn})">${escHtml(m.btnLabel)}</button>` : ''}</div>`).join('');
   box.scrollTop = box.scrollHeight;
 }
 function askDo(i) { const f = askActs[i]; if (f) { askClose(); try { f(); } catch (e) {} } }
