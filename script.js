@@ -32974,8 +32974,8 @@ function lvHeroHTML() {
           <button type="button" class="lv-chip" onclick="deskMegaToggle()">תפריט מהיר</button>
         </div>
         <div class="lv-ask-l">
-          <button type="button" class="lv-mode" onclick="if(typeof openSiteSearch==='function')openSiteSearch()">חיפוש</button>
-          <button type="submit" class="lv-send" title="שליחה" aria-label="שליחה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
+          <button type="button" class="lv-mode" onclick="if(typeof askOpen==='function')askOpen()">שאל עוזר</button>
+          <button type="submit" class="lv-send" title="שליחה לצ׳אט" aria-label="שליחה לצ׳אט"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
         </div>
       </div>
     </form>
@@ -32985,14 +32985,14 @@ function lvHeroSubmit() {
   const inp = document.getElementById('lv-ask-in');
   const q = inp ? inp.value.trim() : '';
   if (q.startsWith('/')) { if (typeof mkPubOpen === 'function') mkPubOpen(); return; }
-  if (typeof openSiteSearch === 'function') {
-    openSiteSearch();
-    if (q) {
-      setTimeout(() => {
-        const si = document.getElementById('site-search-input');
-        if (si) { si.value = q; if (typeof siteSearchInput === 'function') siteSearchInput(q); }
-      }, 40);
+  if (typeof askOpen === 'function') {
+    askOpen();
+    if (q && typeof askSend === 'function') {
+      if (inp) inp.value = '';
+      setTimeout(() => askSend(q), 80);
     }
+  } else if (typeof openSiteSearch === 'function') {
+    openSiteSearch();
   }
 }
 window.lvHeroSubmit = lvHeroSubmit;
@@ -33707,7 +33707,7 @@ const ASK_FAQ = [
   [/הצעת מחיר|להציע מחיר|מיקוח/, 'בעמוד של מוצר יש כפתור "הצעה" — שולחים הצעת מחיר למוכר וממשיכים במשא ומתן ב"הצעות".', ['ההצעות', () => openOffersPanel()]],
   [/חיפוש|לחפש|איפה/, 'החיפוש מחפש בכל האתר — תמונות, קומיקס, מוצרים, פורומים וחדשות.', ['פתיחת חיפוש', () => openSiteSearch()]]
 ];
-const ASK_SUGG = ['תמליץ לי על משהו', 'מה חדש באתר?', 'קח אותי לקומיקס', 'אני רוצה להעלות תמונה', 'איך מוכרים מוצר?', 'מה זה ריפוסט?', 'תפתח את ההודעות'];
+const ASK_SUGG = ['מה חם בשוק?', 'מצא לי משהו עד ₪500', 'כמה ניקוד וכרטיסים יש לי?', 'תעלה לי מודעה חדשה', 'הראה מודעות מהיום', 'עבור למצב בהיר', 'פתח את ההודעות'];
 let askLog = [];
 let askActs = [];
 let askId = '';
@@ -33743,9 +33743,10 @@ function askHistoryClear() {
 }
 // קיצורי דרך מהירים — שורה קבועה מעל שדה הכתיבה
 const ASK_QUICK = [
-  ['העלאת תמונה', () => slashStart('photos')], ['הודעות', () => openMessages()],
-  ['שמורים', () => openSavedModal()], ['לייקים', () => openLikesDrawer()], ['חיפוש', () => openSiteSearch()],
-  ['השוק', () => mktGo('all')]
+  ['פרסום מודעה', () => mkPubOpen()], ['הניקוד שלי', () => walletOpen()],
+  ['הגרלה ופרסים', () => raffleOpen('prizes')], ['מודעות מהיום', () => { if (typeof homeDateSetTab === 'function') homeDateSetTab('day'); }],
+  ['בהיר / כהה', () => { const d = document.documentElement.classList.contains('theme-dark'); if (typeof setSiteTheme === 'function') setSiteTheme(d ? 'light' : 'dark'); }],
+  ['הודעות', () => openMessages()]
 ];
 function askQuick(i) {
   const q = ASK_QUICK[i]; if (!q) return;
@@ -33753,9 +33754,45 @@ function askQuick(i) {
   askSave(); askRender();
   setTimeout(() => { askClose(); try { q[1](); } catch (e) {} }, 350);
 }
+function askSiteActions(t) {
+  if (/(כמה|מה).*(ניקוד|נקודות|יתרה|כרטיס|הגרלה|פרסים)|הניקוד שלי|הארנק שלי/.test(t)) {
+    const pts = typeof walletBalance === 'number' ? walletBalance : 0;
+    const tks = typeof ticketCount === 'function' ? ticketCount() : 0;
+    return { text: `כרגע יש לך ${pts.toLocaleString('he-IL')} נקודות (שווי ₪${pts.toLocaleString('he-IL')}) ו־${tks.toLocaleString('he-IL')} כרטיסי הגרלה פעילים.`, btn: ['פתיחת הניקוד וההגרלה', () => { if (typeof walletOpen === 'function') walletOpen(); }] };
+  }
+  if (/(מצב|עבור|תעבור|שנה|החלף).*(כהה|חשוך|לילה|בהיר|אור|יום|מכשיר)/.test(t)) {
+    const mode = /(בהיר|אור|יום)/.test(t) ? 'light' : /(מכשיר|אוטומט)/.test(t) ? 'system' : 'dark';
+    const lbl = mode === 'light' ? 'בהיר' : mode === 'system' ? 'לפי המכשיר' : 'כהה';
+    return { text: `מעביר את האתר למצב ${lbl}…`, run: () => { if (typeof setSiteTheme === 'function') setSiteTheme(mode); } };
+  }
+  if (/(סנן|סינון|הראה|תראה|מודעות).*(היום|24 שעות|השבוע|החודש|השנה|הכל)/.test(t)) {
+    const tab = /היום|24/.test(t) ? 'day' : /שבוע/.test(t) ? 'week' : /חודש/.test(t) ? 'month' : /שנה/.test(t) ? 'year' : 'all';
+    const lbl = { day: 'מהיום', week: 'מהשבוע', month: 'מהחודש', year: 'מהשנה', all: 'הכל' }[tab];
+    return { text: `מסנן את השוק ל־"${lbl}"…`, run: () => { if (typeof homeDateSetTab === 'function') homeDateSetTab(tab); } };
+  }
+  const budgetM = t.match(/(?:עד|מתחת ל|פחות מ)[^\d]*(\d+)/);
+  if (budgetM || /(הכי זול|מבצע|מה חם בשוק|הכי חם בשוק)/.test(t)) {
+    const maxP = budgetM ? Number(budgetM[1]) : Infinity;
+    const list = (typeof mktAll === 'function' ? mktAll() : []).filter(r => r && r.title && !r.isAdult && Number(r.price) > 0 && Number(r.price) <= maxP);
+    list.sort((a, b) => budgetM || /זול/.test(t) ? Number(a.price) - Number(b.price) : ((typeof libScore === 'function' ? libScore(b) - libScore(a) : 0)));
+    const top = list.slice(0, 4);
+    if (!top.length) return { text: maxP < Infinity ? `לא מצאתי כרגע מודעות עד ₪${maxP.toLocaleString('he-IL')}.` : 'אין כרגע מודעות מתאימות.', btn: ['לכל השוק', () => mktGo('all')] };
+    const lines = top.map(r => `• ${r.title} — ₪${Number(r.price).toLocaleString('he-IL')}`).join('\n');
+    return { text: `${maxP < Infinity ? `הנה מודעות משתלמות עד ₪${maxP.toLocaleString('he-IL')}:` : 'הנה מה שהכי חם בשוק כרגע:'}\n${lines}`, btn: ['פתיחת השוק', () => mktGo('all')] };
+  }
+  if (/(עזור|תעזור|נסח|תנסח|כתיבת|רעיון ל).*(מודעה|מכירה)|איך לתמחר/.test(t)) {
+    return { text: 'כדי שמודעה תימכר מהר:\n1. כותרת ברורה עם שם הדגם ומצב המוצר.\n2. תמונה נקייה באור יום.\n3. 3 שורות קצרות של מידות, מצב ומיקום איסוף.\nרוצים שאפתח לך את טופס הפרסום עכשיו?', btn: ['פתיחת פרסום מודעה', () => mkPubOpen()] };
+  }
+  if (/(עגלה|הזמנה|הזמנות|קבלות|קניות)/.test(t)) {
+    return { text: 'פותח את ההזמנות והקבלות שלך…', run: () => { if (typeof ordersOpen === 'function') ordersOpen(); else if (typeof cartOpen === 'function') cartOpen(); } };
+  }
+  return null;
+}
 function askReply(q) {
   const t = String(q || '').trim();
   if (!t) return null;
+  const act = askSiteActions(t);
+  if (act) return act;
   const smart = askSmart(t);
   if (smart) return smart;
   // פקודה ("קח אותי…", "תעלה…", "חפש…") קודמת למאגר הידע
