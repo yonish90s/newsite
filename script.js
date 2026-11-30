@@ -33812,8 +33812,7 @@ function askReply(q) {
   if (f) return { text: f[1], btn: f[2] };
   const found = askFindContent(t);
   if (found) return found;
-  askLogUnknown(t);
-  return { text: 'עוד אין לי תשובה מדויקת לזה — העברתי את השאלה לצוות האתר, ובפעם הבאה אדע לענות. בינתיים אפשר לבקש פעולה ("קח אותי לפורומים", "תעלה מוצר") או לשאול משהו אחר.', sugg: true };
+  return { text: '', gemini: true };
 }
 function askOpen() {
   let el = document.getElementById('ask-panel');
@@ -33854,7 +33853,7 @@ function askRender() {
   box.scrollTop = box.scrollHeight;
 }
 function askDo(i) { const f = askActs[i]; if (f) { askClose(); try { f(); } catch (e) {} } }
-function askSend(text) {
+async function askSend(text) {
   const inp = document.getElementById('ask-input');
   const q = String(text != null ? text : (inp ? inp.value : '')).trim();
   if (!q) return;
@@ -33862,13 +33861,21 @@ function askSend(text) {
   if (askBusy) return;
   askLog.push({ who: 'me', text: q });
   const r = askReply(q);
-  const m = { who: 'bot', text: r.text, sugg: !!r.sugg, items: r.items || null, typing: true, shown: '' };
+  const m = { who: 'bot', text: r.text || '', sugg: !!r.sugg, items: r.items || null, typing: true, shown: '' };
   if (r.btn) { askActs.push(r.btn[1]); m.btn = askActs.length - 1; m.btnLabel = r.btn[0]; }
   askLog.push(m);
   askRender();
-  // "חושב…" ואז הקלדה מילה-מילה — זמן החשיבה תלוי באורך השאלה והתשובה
   askBusy = true;
-  const think = Math.min(1500, 450 + q.length * 12 + (r.items ? 350 : 0) + Math.random() * 300);
+  if (r.gemini && typeof window._aiGeminiReply === 'function') {
+    try {
+      const ctxPrompt = `אתה העוזר החכם של אתר Black1White00 ("שיתוף רעיונות" — שוק קהילתי, מוצרי יד 2, השכרה, עסקים, פורומים, תמונות וקומיקס). ענה בקצרה, בחביבות ורק בעברית.\n\nבקשת הגולש: ${q}`;
+      const res = await window._aiGeminiReply(ctxPrompt);
+      m.text = (res && res.text) ? res.text : 'לא התקבלה תשובה כרגע, נסו שוב.';
+    } catch (e) {
+      m.text = 'לא הצלחתי להתחבר ל־Gemini כרגע. נסו שוב בעוד רגע.';
+    }
+  }
+  const think = r.gemini ? 120 : Math.min(1500, 450 + q.length * 12 + (r.items ? 350 : 0) + Math.random() * 300);
   setTimeout(() => {
     m.typing = false;
     const words = String(m.text).split(/(\s+)/);
@@ -33876,7 +33883,7 @@ function askSend(text) {
     const step = () => {
       i += 2; m.shown = words.slice(0, i).join('');
       if (i >= words.length) { delete m.shown; askBusy = false; askSave(); askRender(); if (r.run) setTimeout(() => { askClose(); try { r.run(); } catch (e) {} }, 500); return; }
-      askRenderLast(); setTimeout(step, 28 + Math.random() * 30);
+      askRenderLast(); setTimeout(step, 24 + Math.random() * 24);
     };
     step();
   }, r.run ? Math.min(think, 600) : think);
@@ -44910,6 +44917,7 @@ Object.assign(window, { mgmtOpen, mgmtRender, mgmtToggleMoney, mgmtSetRange, mgm
   }
   window._siteAiToggle = aiToggle;
   window._siteAiSetMode = m => { aiMode = (m === 'webllm' || m === 'gemini' || m === 'connected') ? m : 'site'; };
+  window._aiGeminiReply = aiGeminiReply;
 
   function initAiFab() {
     if (document.getElementById('site-ai-fab') || !document.body) return;
