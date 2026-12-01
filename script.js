@@ -25238,6 +25238,22 @@ Object.assign(UI_EN, {
   'גיל': 'Age', 'מיקום': 'Location', 'תאריך': 'Date', 'גודל': 'Size', 'האחרונים': 'Newest', 'הפופולארים': 'Most popular', 'הישנים': 'Oldest',
   // תיאורי כפתורים (title / aria-label)
   'לוגו האתר - חזרה לדף הבית': 'Site logo - back to home', 'מצב בהיר / כהה': 'Light / dark mode', 'מעבר בין מצב בהיר לכהה': 'Toggle light and dark mode', 'חיפוש באתר': 'Search the site',
+  // גיבור האתר, עוזר האתר והעלאה
+  'תשאלו, תשתפו, תגלו': 'Ask, Share, Discover',
+  'מצאו מוצרים, שאלו את העוזר החכם או העלו מודעה לשוק בשנייה.': 'Find products, ask the smart assistant, or post a listing in a second.',
+  'שאלו כל דבר או כתבו / לפרסום מהיר...': 'Ask anything or type / for quick post...',
+  'תפריט מהיר': 'Quick menu',
+  'שאל עוזר': 'Ask assistant',
+  'פרסום מודעה חדשה': 'Post a new listing',
+  'שליחה לצ׳אט': 'Send to chat',
+  'עוזר האתר': 'Site Assistant',
+  'עוזר האתר (Ctrl+K)': 'Site Assistant (Ctrl+K)',
+  'היסטוריית שיחות': 'Chat history',
+  'שיחה חדשה': 'New chat',
+  'סגירה': 'Close',
+  'שאלו כל דבר… למשל: קח אותי לקומיקס': 'Ask anything… e.g. take me to comics',
+  'התחילו שיחה': 'Start a conversation',
+  'מה קורה? תארו מה מוכרים או משתפים…': "What's up? Describe what you're selling or sharing…",
   'שפה / Language': 'Language', 'בחירת שפה / Language': 'Choose language', 'משימות והתקדמות באתר': 'Tasks & progress', 'הפיד שלי — מי שאני עוקב': 'My feed — people I follow', 'התראות': 'Notifications',
   'קיצורי תוכן': 'Content shortcuts', 'כל הקטגוריות': 'All categories', 'מידע אישי — סטטיסטיקות שלך': 'Personal info — your stats', 'גרור לשנות מיקום': 'Drag to move',
   'ניווט ראשי': 'Main navigation', 'העלאה': 'Upload', 'הצג תפריט תחתון': 'Show bottom menu', 'ניווט מהיר': 'Quick navigation', "הסתר צ'אט": 'Hide chat', 'מחק לגמרי': 'Delete completely',
@@ -29214,17 +29230,21 @@ window.pd2ActionsHTML = pd2ActionsHTML;
       try { location.reload(); } catch (e) {}
     }
   };
-  // תוצאה שמורה לשעה — כדי לא לשאול בכל טעינה
+  // תוצאה שמורה ל-10 דקות — כדי לא לשאול בכל טעינה אבל לזהות מעבר מדינה/VPN מהר
   try {
     const c = JSON.parse(localStorage.getItem('geo_country') || 'null');
-    if (c && c.cc && Date.now() - c.t < 3600e3) { apply(c.cc); return; }
+    if (c && c.cc && Date.now() - c.t < 600e3) { apply(c.cc); return; }
   } catch (e) {}
   const save = (cc) => { try { localStorage.setItem('geo_country', JSON.stringify({ cc, t: Date.now() })); } catch (e) {} apply(cc); };
   const withTimeout = (url, ms) => Promise.race([fetch(url, { cache: 'no-store' }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
-  withTimeout('https://api.country.is/', 3500)
+  const fallbackGeo = () => withTimeout('https://api.country.is/', 3500)
     .then(r => r.json()).then(d => { if (d && d.country) save(String(d.country).toUpperCase()); else throw new Error('no country'); })
     .catch(() => withTimeout('https://ipapi.co/country/', 3500).then(r => r.text())
       .then(t => { const cc = String(t || '').trim().toUpperCase(); if (/^[A-Z]{2}$/.test(cc)) save(cc); }).catch(() => {}));
+  withTimeout('/api/geo', 2000)
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(d => { const cc = String((d && d.country) || '').trim().toUpperCase(); if (/^[A-Z]{2}$/.test(cc)) save(cc); else return fallbackGeo(); })
+    .catch(() => fallbackGeo());
 })();
 
 
