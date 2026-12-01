@@ -32993,6 +32993,11 @@ function lvHeroHTML() {
       <div class="lv-ask-bar">
         <div class="lv-ask-r">
           <button type="button" class="lv-plus" onclick="mkPubOpen()" title="פרסום מודעה חדשה" aria-label="פרסום מודעה חדשה">+</button>
+          <select id="lv-ask-model" class="lv-model-sel" aria-label="בחירת מודל" onchange="if(window._siteAiSetMode)window._siteAiSetMode(this.value);const s=document.getElementById('site-ai-model');if(s)s.value=this.value;">
+            <option value="gemini" selected>⚡ Gemini 3.5 Flash-Lite (ברירת מחדל)</option>
+            <option value="webllm">🧠 SmolLM2 (חינמי ומהיר)</option>
+            <option value="site">✨ עוזר האתר (מיידי)</option>
+          </select>
           <button type="button" class="lv-chip" onclick="deskMegaToggle()">תפריט מהיר</button>
         </div>
         <div class="lv-ask-l">
