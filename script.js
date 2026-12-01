@@ -19719,9 +19719,7 @@ async function mktFeedOpen() {
     sugg.push(r);
   });
   for (let i = sugg.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [sugg[i], sugg[j]] = [sugg[j], sugg[i]]; }
-  const suggHTML = sugg.length ? `<section class="fd-sugg"><div class="fd-sugg-row">${sugg.slice(0, 12).map(r => `<div class="fd-sg"><button type="button" class="fd-sg-x" onclick="fdHide('${artEsc(r.uid || igDemoKeyOf(r.owner))}', this)" aria-label="הסתרת ההצעה">✕</button>
-      <button type="button" class="fd-sg-who" onclick="${r.uid ? `openUserPage('${artEsc(r.uid)}', '${artEsc(r.owner)}')` : `rentOpenSeller('', '${artEsc(r.owner)}')`}">${authorAvHTML({ author: r.owner, uid: r.uid || '' })}<b>${escHtml(r.owner)}${typeof isUserVerified === 'function' && isUserVerified(r.uid || '', r.owner || '') ? verifiedSealHTML(8) : ''}</b><small>${escHtml(r.city || '')}</small></button>
-      <button type="button" class="fd-sg-go" onclick="mkCardFollow(this, '${artEsc(r.uid || '')}', '${artEsc(r.owner)}'); setTimeout(mktFeedOpen, 250)">${IG_FOLLOW_IC}מעקב</button></div>`).join('')}</div></section>` : '';
+  const suggHTML = '';
   const mine = items.filter(me), theirs = items.filter(x => !me(x));
   // הפיד מחולק: מה שאנשים העלו, ומה ששיתפו (ריפוסטים)
   const ups = theirs.filter(x => x.act !== 'שיתף/ה'), reps2 = theirs.filter(x => x.act === 'שיתף/ה');
@@ -41560,28 +41558,7 @@ function storyCircleHTML(g, isSugg) {
   </button>`;
 }
 function storiesBarHTML() {
-  storiesSubscribe();
-  const { mine, myName, myUid, followed, suggested, seen } = storiesBuildGroups();
-  const mineSeen = mine.length > 0 && mine.every(it => !!seen[it.id]);
-  const myAv = typeof authorAvHTML === 'function'
-    ? authorAvHTML({ authorId: myUid, uid: myUid, author: myUid ? myName : 'אני' })
-    : `<span class="au-av">א</span>`;
-  const mineClick = mine.length ? "storyOpen('__mine__')" : 'storyUploadOpen()';
-  const mineHTML = `<div class="st-item st-mine${mine.length ? ' has-story' : ''}${mineSeen ? ' seen' : ''}" role="button" tabindex="0" onclick="${mineClick}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${mineClick};}" aria-label="הסטורי שלך">
-    <span class="st-ring"><span class="st-av">${myAv}</span>
-      <button type="button" class="st-plus" onclick="event.stopPropagation(); storyUploadOpen()" aria-label="העלאת תמונה לסטורי (24 שעות)" title="העלאת סטורי ל-24 שעות">+</button>
-    </span>
-    <b class="st-name">הסטורי שלך</b>
-  </div>`;
-  const folHTML = followed.map(g => storyCircleHTML(g, false)).join('');
-  // הצעות לסטורי: מופיעות בעיגולים קטנים יותר מעיגול הסטורי הרגיל בסדר רנדומלי
-  const suggShuf = suggested.slice();
-  for (let i = suggShuf.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [suggShuf[i], suggShuf[j]] = [suggShuf[j], suggShuf[i]]; }
-  const suggHTML = suggShuf.length ? `<div class="st-sugg-group" aria-label="הצעות לסטורי">
-    <span class="st-sugg-label">${followed.length ? 'הצעות' : 'הצעות לסטורי'}</span>
-    <div class="st-sugg-list">${suggShuf.map(g => storyCircleHTML(g, true)).join('')}</div>
-  </div>` : '';
-  return `<section class="st-bar" aria-label="סטוריז ל-24 שעות"><div class="st-track">${mineHTML}${folHTML}${suggHTML}</div></section>`;
+  return '';
 }
 function hdrStorySync() {
   const slot = document.getElementById('hdr-story-slot');
