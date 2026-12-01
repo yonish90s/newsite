@@ -33415,11 +33415,8 @@ Object.assign(window, { walletOpen, walletClose });
     Object.keys(live).forEach(k => { if (live[k]) held[k] = live[k]; });
     if (held.a11y && !a11yHome && held.a11y.parentElement) a11yHome = held.a11y.parentElement;
     const wrap = [...mc.querySelectorAll('.cmp-wrap')].find(w => w.offsetParent);
-    if (!held.wallet) held.wallet = walletPillEl();
-    if (!held.ticket) held.ticket = ticketPillEl(); else ticketPillPaint(held.ticket);
-    if (!held.prize) held.prize = prizePillEl();
     const isDesk = window.innerWidth >= 701;
-    const btns = (isDesk ? ['dm', 'chat', 'a11y', 'ticket', 'prize', 'wallet', 'ai'] : ['dm', 'chat', 'a11y', 'wallet', 'ticket', 'prize']).map(k => held[k]).filter(Boolean);
+    const btns = (isDesk ? ['dm', 'chat', 'a11y', 'ai'] : ['dm', 'chat', 'a11y']).map(k => held[k]).filter(Boolean);
     if (isDesk) {
       let col = document.getElementById('desk-fabs-col');
       if (!col) { col = document.createElement('div'); col.id = 'desk-fabs-col'; col.className = 'desk-fabs-col'; document.body.appendChild(col); }
