@@ -20531,6 +20531,69 @@ async function dmShowLoadingThread(name) {
     <div class="tg-messages"><div class="tg-empty"><span class="tg-spinner"></span><br>טוען את השיחה…</div></div>`;
 }
 
+// ============================================================
+// הצפנת שיחות מקצה לקצה (E2EE — ECDH P-256 + AES-GCM 256)
+// ============================================================
+const dmE2EE = (() => {
+  const sharedCache = new Map();
+  let publishedUid = '';
+  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function ensureMyKeys() {
+    const u = typeof auth !== 'undefined' && auth.currentUser;
+    if (!u || !window.crypto || !window.crypto.subtle) return null;
+    const k = 'dm_e2e_jwk_' + u.uid;
+    let pair = null;
+    try { pair = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) {}
+    if (!pair || !pair.pub || !pair.priv) {
+      const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']);
+      const [pub, priv] = await Promise.all([crypto.subtle.exportKey('jwk', kp.publicKey), crypto.subtle.exportKey('jwk', kp.privateKey)]);
+      pair = { pub, priv };
+      try { localStorage.setItem(k, JSON.stringify(pair)); } catch (e) {}
+    }
+    if (publishedUid !== u.uid && typeof set === 'function' && typeof ref === 'function' && typeof db !== 'undefined') {
+      publishedUid = u.uid;
+      try { set(ref(db, `website/user_keys/${u.uid}`), { pub: pair.pub, updatedAt: Date.now() }).catch(() => {}); } catch (e) {}
+    }
+    return pair;
+  }
+  async function getSharedKey(convId, otherUid) {
+    if (!convId || !otherUid || !window.crypto || !window.crypto.subtle) return null;
+    if (sharedCache.has(convId)) return sharedCache.get(convId);
+    const pair = await ensureMyKeys();
+    if (!pair || typeof get !== 'function' || typeof ref !== 'function' || typeof db === 'undefined') return null;
+    const snap = await get(ref(db, `website/user_keys/${otherUid}`)).catch(() => null);
+    const otherPub = snap && snap.exists() && snap.val() && snap.val().pub;
+    if (!otherPub) return null;
+    const [privKey, pubKey] = await Promise.all([
+      crypto.subtle.importKey('jwk', pair.priv, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']),
+      crypto.subtle.importKey('jwk', otherPub, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
+    ]);
+    const aesKey = await crypto.subtle.deriveKey({ name: 'ECDH', public: pubKey }, privKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    sharedCache.set(convId, aesKey);
+    return aesKey;
+  }
+  async function encrypt(convId, otherUid, text) {
+    try {
+      const key = await getSharedKey(convId, otherUid);
+      if (!key) return null;
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text));
+      return { v: 1, iv: b64(iv), ct: b64(ct) };
+    } catch (e) { return null; }
+  }
+  async function decrypt(convId, otherUid, enc) {
+    try {
+      const key = await getSharedKey(convId, otherUid);
+      if (!key) return '🔒 הודעה מוצפנת';
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(enc.iv) }, key, unb64(enc.ct));
+      return new TextDecoder().decode(pt);
+    } catch (e) { return '🔒 הודעה מוצפנת (מפתח שונה במכשיר זה)'; }
+  }
+  return { ensureMyKeys, getSharedKey, encrypt, decrypt };
+})();
+try { onAuthStateChanged(auth, u => { if (u) dmE2EE.ensureMyKeys().catch(() => {}); }); } catch (e) {}
+
 // פתיחת שיחה: מחליפה את הרשימה (כמו בטלגרם)
 async function dmOpenConv(convId, otherUid, otherName, prefill, refObj) {
   dmCleanupThread();
@@ -20546,7 +20609,7 @@ async function dmOpenConv(convId, otherUid, otherName, prefill, refObj) {
       <button type="button" class="tg-round" onclick="dmShowList()" aria-label="חזרה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
       <div class="tg-thread-who">
         <span class="tg-head-title">${escHtml(otherName || 'משתמש')}</span>
-        <span class="tg-thread-sub">הודעה פרטית</span>
+        <span class="tg-thread-sub" id="dm-thread-sub">הודעה פרטית</span>
       </div>
       ${dmAvatarHTML(otherName || 'משתמש', otherUid, 'tg-avatar-sm')}
     </header>
@@ -20597,10 +20660,21 @@ async function dmOpenConv(convId, otherUid, otherName, prefill, refObj) {
       }
     });
   }
+  dmE2EE.getSharedKey(convId, otherUid).then(k => {
+    const sub = document.getElementById('dm-thread-sub');
+    if (sub && dmActiveConv && dmActiveConv.convId === convId && k) sub.textContent = '🔒 מוצפן מקצה לקצה';
+  }).catch(() => {});
   let initialLoad = true;
-  dmThreadUnsub = onValue(ref(db, `website/dms/${convId}/messages`), snap => {
+  dmThreadUnsub = onValue(ref(db, `website/dms/${convId}/messages`), async snap => {
     const val = snap.val() || {};
-    dmThreadMessages = Object.entries(val).map(([id, m]) => Object.assign({ _id: id }, m)).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+    const list = Object.entries(val).map(([id, m]) => Object.assign({ _id: id }, m)).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+    await Promise.all(list.map(async m => {
+      if (m && m.enc && m.enc.iv && m.enc.ct && !m._dec) {
+        m.text = await dmE2EE.decrypt(convId, otherUid, m.enc);
+        m._dec = true;
+      }
+    }));
+    dmThreadMessages = list;
     dmRenderThread(initialLoad);
     initialLoad = false;
     markReadNow();
@@ -20788,7 +20862,7 @@ function dmMessagesHTML() {
       </div>`;
     })() : '';
     return `${sep}<div class="tg-msg ${mine ? 'mine' : 'theirs'}" data-mid="${escHtml(m._id || '')}" data-mine="${mine ? '1' : '0'}">
-      <div class="tg-bubble${m.img ? ' has-img' : ''}${hasAudio ? ' has-voice' : ''}${refOk ? ' has-ref' : ''}${mt ? ' has-meet' : ''}">${refHTML}${meetHTML}${keyReqHTML}${keyGrantHTML}${pdfMsgHTML}${m.img && /^data:image\/(jpeg|png|webp|gif);base64,/.test(m.img) ? `<img class="tg-img" src="${escHtml(m.img)}" alt="" loading="lazy" onclick="dmViewImg(this.src)">` : ''}${voiceHTML}${m.text ? `${dmRichHTML(m.text)}` : ''}<span class="tg-msg-time">${dmTime(m.timestamp)}${tickHTML}</span></div>
+      <div class="tg-bubble${m.img ? ' has-img' : ''}${hasAudio ? ' has-voice' : ''}${refOk ? ' has-ref' : ''}${mt ? ' has-meet' : ''}">${refHTML}${meetHTML}${keyReqHTML}${keyGrantHTML}${pdfMsgHTML}${m.img && /^data:image\/(jpeg|png|webp|gif);base64,/.test(m.img) ? `<img class="tg-img" src="${escHtml(m.img)}" alt="" loading="lazy" onclick="dmViewImg(this.src)">` : ''}${voiceHTML}${m.text ? `${dmRichHTML(m.text)}` : ''}<span class="tg-msg-time">${m.enc ? '<span title="מוצפן מקצה לקצה">🔒 </span>' : ''}${dmTime(m.timestamp)}${tickHTML}</span></div>
     </div>`;
   }).join('');
 }
@@ -20813,13 +20887,19 @@ async function dmSendCurrent() {
     for (let k = 0; k < imgs.length; k++) {
       await push(ref(db, `website/dms/${convId}/messages`), { from: u.uid, fromName: myName, text: '', img: imgs[k], timestamp: now + k });
     }
+    let sentEnc = false;
     if (text || refObj) {
-      const msgRec = { from: u.uid, fromName: myName, text: text.slice(0, 1000), timestamp: now + imgs.length };
+      const plain = text.slice(0, 1000);
+      const enc = plain ? await dmE2EE.encrypt(convId, otherUid, plain) : null;
+      sentEnc = !!enc;
+      const msgRec = enc
+        ? { from: u.uid, fromName: myName, text: '', enc, timestamp: now + imgs.length }
+        : { from: u.uid, fromName: myName, text: plain, timestamp: now + imgs.length };
       if (refObj) msgRec.refImg = refObj.img;
       await push(ref(db, `website/dms/${convId}/messages`), msgRec);
     }
     if (typeof trackEvent === 'function') trackEvent('dm_send');
-    const last = text ? text.slice(0, 60) : '📷 תמונה';
+    const last = sentEnc ? '🔒 הודעה מוצפנת' : (text ? text.slice(0, 60) : '📷 תמונה');
     await update(ref(db, `website/user_dms/${u.uid}/${convId}`), { otherUid, otherName, lastText: last, lastTime: now, unread: false });
     await update(ref(db, `website/user_dms/${otherUid}/${convId}`), { otherUid: u.uid, otherName: myName, lastText: last, lastTime: now, unread: true });
   } catch (e) {
