@@ -17,18 +17,10 @@ export const SITE_FEATURES = [
   { id: 'bookings', label: 'תורים', icon: '📅', area: 'sidebar', default: true, roles: ['maker', 'admin'], act: () => typeof mgmtOpen === 'function' && mgmtOpen('bookings') },
   { id: 'couriers', label: 'מפיצים ושליחים', icon: '🚚', area: 'sidebar', default: true, roles: ['courier', 'seller', 'admin'], act: () => typeof mgmtOpen === 'function' && mgmtOpen('distributors') },
   { id: 'schedule', label: 'לוח שעות', icon: '🕒', area: 'sidebar', default: true, roles: ['courier', 'maker', 'admin'], act: () => typeof mgmtOpen === 'function' && mgmtOpen('schedule') },
-  { id: 'approve', label: 'אישור', icon: '✅', area: 'sidebar', default: true, roles: ['admin'], act: () => typeof mtTab === 'function' && mtTab('apv') },
   { id: 'admin', label: 'ניהול כללי', icon: '🛡️', area: 'sidebar', default: true, roles: ['admin'], act: () => typeof mgmtOpen === 'function' && mgmtOpen('store') },
 
   // Hidden by default — available in "עוד ▾" and Settings
-  { id: 'stories', label: 'סטורי', icon: '⭕', area: 'header', default: false, group: 'community', sel: '#mainContent .st-bar, #hdr-story-slot', act: () => document.querySelector('#mainContent .st-bar')?.scrollIntoView({ behavior: 'smooth' }) },
-  { id: 'raffle', label: 'הגרלה', icon: '🎟️', area: 'float', default: false, group: 'community', sel: '#ticket-pill', act: () => document.getElementById('ticket-pill')?.click() },
-  { id: 'prizes', label: 'פרסים', icon: '🏆', area: 'float', default: false, group: 'community', sel: '#prize-pill', act: () => document.getElementById('prize-pill')?.click() },
-  { id: 'points', label: 'ניקוד', icon: '🪙', area: 'float', default: false, group: 'community', sel: '#wallet-pill', act: () => document.getElementById('wallet-pill')?.click() },
-  { id: 'tasks', label: 'משימות', icon: '🔋', area: 'header', default: false, group: 'community', sel: '#battery-task-btn', act: () => typeof openBatteryTasksModal === 'function' && openBatteryTasksModal() },
   { id: 'offers', label: 'הצעות', icon: '🏷️', area: 'header', default: false, sel: '#offers-btn', act: () => typeof openOffersPanel === 'function' && openOffersPanel() },
-  { id: 'history', label: 'היסטוריית צפייה', icon: '🕘', area: 'header', default: false, sel: '#header-history-btn', act: () => typeof openHistoryDrawer === 'function' && openHistoryDrawer() },
-  { id: 'likes', label: 'לייקים', icon: '❤️', area: 'header', default: false, sel: '#header-likes-btn', act: () => typeof openLikesDrawer === 'function' && openLikesDrawer() },
   { id: 'connect_ai', label: 'חבר ל-AI שלך', icon: '🔌', area: 'header', default: false, sel: '#connect-ai-wrap', act: () => typeof toggleConnectAiMenu === 'function' && toggleConnectAiMenu() },
   { id: 'avatar', label: 'הדמות שלי והמודעות שלי', icon: '🧑', area: 'more', default: false, sel: '.mt-other-tab', act: () => typeof openOtherShowcasePage === 'function' && openOtherShowcasePage() },
   { id: 'room3d', label: 'חדר המוצרים ב-3D', icon: '🧊', area: 'more', default: false, sel: '.mt-other2-tab', act: () => typeof openOther2RoomPage === 'function' && openOther2RoomPage() }
