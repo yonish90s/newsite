@@ -32996,7 +32996,7 @@ function lvHeroHTML() {
           <button type="button" class="lv-chip" onclick="deskMegaToggle()">תפריט מהיר</button>
         </div>
         <div class="lv-ask-l">
-          <button type="button" class="lv-mode" onclick="if(typeof askOpen==='function')askOpen()">שאל עוזר</button>
+          <button type="button" class="lv-mode" onclick="if(typeof window._siteAiToggle==='function')window._siteAiToggle(true);else if(typeof askOpen==='function')askOpen()">שאל עוזר</button>
           <button type="submit" class="lv-send" title="שליחה לצ׳אט" aria-label="שליחה לצ׳אט"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
         </div>
       </div>
@@ -33007,7 +33007,17 @@ function lvHeroSubmit() {
   const inp = document.getElementById('lv-ask-in');
   const q = inp ? inp.value.trim() : '';
   if (q.startsWith('/')) { if (typeof mkPubOpen === 'function') mkPubOpen(); return; }
-  if (typeof askOpen === 'function') {
+  if (typeof window._siteAiToggle === 'function') {
+    window._siteAiToggle(true);
+    if (q) {
+      if (inp) inp.value = '';
+      setTimeout(() => {
+        const aiIn = document.getElementById('site-ai-in');
+        if (aiIn) aiIn.value = q;
+        if (typeof window._siteAiSend === 'function') window._siteAiSend();
+      }, 60);
+    }
+  } else if (typeof askOpen === 'function') {
     askOpen();
     if (q && typeof askSend === 'function') {
       if (inp) inp.value = '';
