@@ -15290,7 +15290,9 @@ function sideRailHTML() {
       <button type="button" class="xr-tg" onclick="xrToggle()" title="פתיחת התפריט" aria-label="פתיחת התפריט">${xrSvg('toggle', 1.8)}</button>
       ${nb('home', 'home', 'בית', 'goToHomePage()')}
       ${nb('', 'create', 'יצירה', 'mkPubOpen()', 'xr-create')}
+      ${nb('mgmt', 'shop', 'מלאי וחנות', "mgmtOpen('store')")}
       ${nb('fab', 'tools', '3D ומפעלים', "fabOpen('hub')")}
+      ${nb('dist', 'friends', 'מפיצים ושליחים', "mgmtOpen('distributors')")}
       ${RAIL_FULL ? `
       ${nb('', 'explore', 'גלו', "mktGo('all')")}
       ${nb('lib', 'library', 'ספרייה', 'libOpen()')}
@@ -15325,8 +15327,10 @@ function sideRailHTML() {
       <div class="xr-scroll">
         <button type="button" class="xr-row xr-home" data-rail="home" onclick="${go('goToHomePage()')}">${xrSvg('home', 1.6).replace('fill="currentColor"', 'fill="none"')}<span>בית</span></button>
         ${grp('agents', 'עוזרים', `<div class="xr-cards">${card('agent', 'צ׳אט קניות', 'buyToggle(true)')}${reg ? card('wheel', 'הגלגל שלי', 'uwOpen()') : card('user', 'התחברות', 'openLiveChatLogin()')}</div>`)}
-        ${grp('fab', 'מפעלים ו-3D', `<div class="xr-list">
+        ${grp('fab', 'עסקים ומפעלים', `<div class="xr-list">
+          ${row('shop', 'מלאי וחנות', "mgmtOpen('store')")}
           ${row('tools', 'מפעלים ומדפסות 3D', "fabOpen('hub')", { t: 'חדש' })}
+          ${row('friends', 'מפיצים ושליחים', "mgmtOpen('distributors')")}
           ${row('friends', 'חיבורים ושיתופים', "fabOpen('connections')")}
           ${row('pinned', 'לוח שעות ותורים', "fabOpen('schedule')")}</div>`)}
         ${grp('tools', 'השוק', `<div class="xr-tiles">
