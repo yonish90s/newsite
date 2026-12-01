@@ -35708,7 +35708,7 @@ function mkPubOpen() {
       <input id="mkpub-title" class="mkpub-xtitle" maxlength="120" placeholder="כותרת המודעה…" oninput="mkPubAuto()">
       <textarea id="mkpub-desc" class="mkpub-xbody" oninput="mkPubAuto()" rows="6" maxlength="5000" placeholder="מה קורה? תארו מה מוכרים או משתפים…"></textarea>
       <div class="mkpub-imgs" id="mkpub-imgs" hidden></div>
-      <div style="margin-top:8px"><button type="button" class="mkpub-gen-btn" onclick="mkPubAiFromImg()">✨ מלא פרטים אוטומטית מהתמונה (AI)</button></div>
+      <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="mkpub-gen-btn" onclick="mkPubAiFromImg()">✨ מלא פרטים אוטומטית מהתמונה (AI)</button><button type="button" class="mkpub-gen-btn" onclick="mkPubEditInAi()">🎨 ערוך תמונה בצ׳אט AI</button></div>
     </div>
     <div class="mkpub-auto" id="mkpub-auto" hidden>
       <div class="mkpub-auto-h"><span>✨ סיווג אוטומטי</span>
@@ -44670,6 +44670,39 @@ Object.assign(window, { mgmtOpen, mgmtRender, mgmtToggleMoney, mgmtSetRange, mgm
     if (act === 'nav:pub' && typeof mkPubOpen === 'function') { aiToggle(false); mkPubOpen(); return; }
     if (act === 'nav:orders' && typeof ordersOpen === 'function') { aiToggle(false); ordersOpen(); return; }
     if (act === 'nav:bug' && typeof bugReportOpen === 'function') { aiToggle(false); bugReportOpen(); return; }
+    if (act.startsWith('editImg:')) { _siteAiEditImg(act.slice(8)); return; }
+    if (act === 'my:uploads') {
+      const uid = (typeof auth !== 'undefined' && auth.currentUser && auth.currentUser.uid) || '';
+      const all = typeof mktAll === 'function' ? mktAll() : [];
+      const mine = uid ? all.filter(r => r && r.uid === uid) : [];
+      aiMsgs.push({
+        role: 'ai',
+        text: mine.length ? `מצאתי ${mine.length} העלאות שלך — לחץ על מודעה כדי לערוך או לשפר:` : 'לא נמצאו העלאות פעילות בחשבון שלך כרגע. רוצה להעלות מודעה חדשה?',
+        chips: mine.length ? mine.slice(0, 5).map(r => ({ label: `✏️ ${String(r.title || 'מודעה').slice(0, 28)}`, act: 'editPub:' + r.id })) : [{ label: '➕ העלאת מודעה חדשה', act: 'nav:pub' }]
+      });
+      aiRenderMsgs();
+      return;
+    }
+    if (act.startsWith('editPub:')) {
+      const id = act.slice(8);
+      const all = typeof mktAll === 'function' ? mktAll() : [];
+      const item = all.find(r => r && r.id === id);
+      aiToggle(false);
+      if (typeof rentEdit === 'function') { rentEdit(id); return; }
+      if (typeof mkPubOpen === 'function') {
+        mkPubOpen();
+        if (item) {
+          setTimeout(() => {
+            const t = document.getElementById('mkpub-title'), d = document.getElementById('mkpub-desc'), p = document.getElementById('mkpub-price');
+            if (t) t.value = item.title || '';
+            if (d) d.value = item.desc || '';
+            if (p && item.price) p.value = item.price;
+            if (Array.isArray(item.images) && item.images.length && typeof mkPub !== 'undefined') { mkPub.images = item.images.slice(0, 6); if (typeof mkPubRenderImgs === 'function') mkPubRenderImgs(); }
+          }, 80);
+        }
+      }
+      return;
+    }
     if (act.startsWith('open:') && typeof rentOpen === 'function') { aiToggle(false); rentOpen(act.slice(5)); return; }
     if (act === 'mode:site' || act === 'mode:webllm') {
       const m = act.slice(5);
@@ -44825,14 +44858,92 @@ Object.assign(window, { mgmtOpen, mgmtRender, mgmtToggleMoney, mgmtSetRange, mgm
     }
   }
 
-  let aiPendingImg = null;
+  let aiPendingImg = null, aiLastImg = null;
   function aiShowImgPrev() {
     const prev = document.getElementById('site-ai-img-prev');
     if (!prev) return;
     if (!aiPendingImg) { prev.style.display = 'none'; prev.innerHTML = ''; return; }
     prev.style.display = 'flex';
-    prev.innerHTML = `<div class="sai-img-chip"><img src="${aiPendingImg.dataUrl}" alt="תמונה מצורפת"><button type="button" onclick="_siteAiClearImg()" aria-label="הסרת תמונה">✕</button></div>`;
+    prev.style.flexWrap = 'wrap';
+    prev.style.alignItems = 'center';
+    prev.style.gap = '6px';
+    prev.innerHTML = `<div class="sai-img-chip"><img src="${aiPendingImg.dataUrl}" alt="תמונה מצורפת"><button type="button" onclick="_siteAiClearImg()" aria-label="הסרת תמונה">✕</button></div>
+      <div class="sai-chips" style="margin:0">
+        <button type="button" onclick="_siteAiEditImg('bright')">✨ שפר</button>
+        <button type="button" onclick="_siteAiEditImg('warm')">☀️ חם</button>
+        <button type="button" onclick="_siteAiEditImg('bw')">🖤 ש/ל</button>
+        <button type="button" onclick="_siteAiEditImg('square')">✂️ 1:1</button>
+        <button type="button" onclick="_siteAiEditImg('rotate')">↻ סובב</button>
+        <button type="button" onclick="_siteAiEditImg('pub')">➕ העלה למודעה</button>
+      </div>`;
   }
+  function _siteAiEditImg(op) {
+    const src = aiPendingImg || aiLastImg;
+    if (!src || !src.dataUrl) {
+      aiMsgs.push({ role: 'ai', text: 'צרף קודם תמונה (בכפתור התמונה למטה) כדי שאוכל לערוך אותה עבורך!', chips: [] });
+      aiRenderMsgs();
+      return;
+    }
+    if (op === 'pub') {
+      aiToggle(false);
+      if (typeof mkPubOpen === 'function') {
+        mkPubOpen();
+        setTimeout(() => {
+          if (typeof mkPub !== 'undefined') {
+            mkPub.images = [src.dataUrl];
+            if (typeof mkPubRenderImgs === 'function') mkPubRenderImgs();
+          }
+        }, 60);
+      }
+      return;
+    }
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas');
+      let w = im.width, h = im.height, sx = 0, sy = 0, sw = w, sh = h;
+      if (op === 'square') { const s = Math.min(w, h); sx = Math.round((w - s) / 2); sy = Math.round((h - s) / 2); sw = s; sh = s; w = s; h = s; }
+      if (op === 'rotate') { c.width = h; c.height = w; } else { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d');
+      if (op === 'bright') ctx.filter = 'brightness(1.14) contrast(1.1) saturate(1.15)';
+      else if (op === 'warm') ctx.filter = 'sepia(0.24) saturate(1.25) brightness(1.05)';
+      else if (op === 'bw') ctx.filter = 'grayscale(1) contrast(1.15)';
+      if (op === 'rotate') { ctx.translate(h / 2, w / 2); ctx.rotate(Math.PI / 2); ctx.drawImage(im, -w / 2, -h / 2); }
+      else { ctx.drawImage(im, sx, sy, sw, sh, 0, 0, w, h); }
+      const outUrl = c.toDataURL('image/jpeg', 0.9);
+      const edited = { dataUrl: outUrl, mimeType: 'image/jpeg', base64: outUrl.split(',')[1] || '' };
+      aiPendingImg = edited; aiLastImg = edited;
+      aiShowImgPrev();
+      const labels = { bright: 'שיפרתי בהירות וצבעים ✨', warm: 'הוספתי גוון חם ☀️', bw: 'המרתי לשחור-לבן 🖤', square: 'חתכתי לריבוע 1:1 ✂️', rotate: 'סובבתי ב־90° ↻' };
+      aiMsgs.push({
+        role: 'ai',
+        text: labels[op] || 'התמונה עודכנה!',
+        img: outUrl,
+        chips: [{ label: '➕ העלה למודעה', act: 'editImg:pub' }, { label: '✨ שפר עוד', act: 'editImg:bright' }, { label: '↻ סובב', act: 'editImg:rotate' }]
+      });
+      aiRenderMsgs();
+    };
+    im.src = src.dataUrl;
+  }
+  window._siteAiEditImg = _siteAiEditImg;
+  window.mkPubEditInAi = () => {
+    const imgs = (typeof mkPub !== 'undefined' && mkPub && Array.isArray(mkPub.images)) ? mkPub.images : [];
+    if (!imgs.length) {
+      if (typeof showCopyToast === 'function') showCopyToast('צרפו קודם תמונה למודעה כדי לערוך אותה בצ׳אט');
+      return;
+    }
+    const dataUrl = imgs[0];
+    aiPendingImg = { dataUrl, mimeType: 'image/jpeg', base64: (dataUrl.split(',')[1] || '') };
+    aiLastImg = aiPendingImg;
+    aiToggle(true);
+    aiShowImgPrev();
+    aiMsgs.push({
+      role: 'ai',
+      text: 'טענתי את תמונת ההעלאה שלך! בחר עריכה מהירה למטה או כתוב לי מה לשפר, ובסיום לחץ על **"➕ העלה למודעה"**:',
+      img: dataUrl,
+      chips: [{ label: '✨ שפר תמונה', act: 'editImg:bright' }, { label: '☀️ טון חם', act: 'editImg:warm' }, { label: '🖤 שחור-לבן', act: 'editImg:bw' }, { label: '✂️ חתוך לריבוע', act: 'editImg:square' }, { label: '➕ החזר למודעה', act: 'editImg:pub' }]
+    });
+    aiRenderMsgs();
+  };
   function aiReadImgFile(file) {
     if (!file || !file.type || !file.type.startsWith('image/')) return;
     const reader = new FileReader();
@@ -44930,7 +45041,21 @@ Object.assign(window, { mgmtOpen, mgmtRender, mgmtToggleMoney, mgmtSetRange, mgm
     inp.value = '';
     aiPendingImg = null;
     aiShowImgPrev();
+    if (img) aiLastImg = img;
     aiMsgs.push({ role: 'user', text: rawQ || '📎 תמונה מצורפת', img: img ? img.dataUrl : '', chips: [] });
+    if (rawQ === '/' || /^פעולות$/i.test(rawQ)) {
+      aiMsgs.push({ role: 'ai', text: 'מה תרצה לעשות באתר?', chips: [{ label: '➕ העלאת מודעה חדשה', act: 'nav:pub' }, { label: '✏️ עריכת ההעלאות שלי', act: 'my:uploads' }, { label: '✨ שפר תמונה', act: 'editImg:bright' }, { label: '🏢 חדר 3D', act: 'nav:other2' }] });
+      aiRenderMsgs();
+      return;
+    }
+    if (/ערוך.*(העלא|מודע)|ההעלאות שלי|המודעות שלי/.test(rawQ)) { aiRunAction('my:uploads'); return; }
+    if (/(שפר|תשפר|ערוך|תערוך|פילטר).*(תמונה)|שחור\s*לבן|ש\/ל|סובב|חתוך.*ריבוע|טון\s*חם/.test(rawQ) && (img || aiLastImg)) {
+      if (img) aiPendingImg = img;
+      const op = /שחור\s*לבן|ש\/ל/.test(rawQ) ? 'bw' : /סובב/.test(rawQ) ? 'rotate' : /ריבוע|חתוך/.test(rawQ) ? 'square' : /חם/.test(rawQ) ? 'warm' : 'bright';
+      _siteAiEditImg(op);
+      return;
+    }
+    if (/^(העלה|פרסם).*(תמונה|מודעה)/.test(rawQ) && (img || aiLastImg)) { _siteAiEditImg('pub'); return; }
     if (aiMode !== 'site') {
       aiMsgs.push({ role: 'ai', text: '•••', chips: [], _typing: true });
     }
