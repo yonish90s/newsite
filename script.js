@@ -1024,7 +1024,7 @@ const btnAddPage = document.getElementById('btn-add-page');
 const btnResetSite = document.getElementById('btn-reset-site');
 const btnAddVideo = document.getElementById('btn-add-video');
 const btnAddLoopVideo = document.getElementById('btn-add-loop-video');
-const navLinksContainer = document.querySelector('.nav-links'); // התפריט העליון
+const navLinksContainer = document.querySelector('.nav-links') || { classList: { add: ()=>{}, remove: ()=>{}, toggle: ()=>{} }, style: {}, innerHTML: '', children: [], appendChild: ()=>{}, insertBefore: ()=>{}, addEventListener: ()=>{}, querySelectorAll: ()=>[], cloneNode: () => document.createElement('nav') }; // התפריט העליון
 // מגה-מנו הוסר לחלוטין
 const megaMenuContainer = { classList: { add: ()=>{}, remove: ()=>{} }, style: {}, innerHTML: '' };
 
