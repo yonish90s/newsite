@@ -5121,6 +5121,13 @@ html.theme-dark body #side-rail .buf-uav { background: #e8823d !important; }
 html.theme-dark body #side-rail .buf-uinfo small { color: #d0d0d0 !important; }
 html.theme-dark body #side-rail .buf-collapse:hover { background: rgba(17, 17, 17, 0.08) !important; }
 }
+@media (min-width: 1100px) {
+html.theme-dark .buf-acct-pop { background: #262626 !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; }
+html.theme-dark .buf-ap-up { background: rgba(17, 17, 17, 0.03) !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; }
+html.theme-dark .buf-ap-up:hover { background: rgba(17, 17, 17, 0.08) !important; }
+html.theme-dark .buf-ap-sep { background: rgba(17, 17, 17, 0.08) !important; }
+html.theme-dark .buf-ap-grp button:hover { background: rgba(17, 17, 17, 0.07) !important; }
+}
 /* inline */
 html.theme-dark [style*="color:#333333"] { color: #ffffff !important; }
 html.theme-dark [style*="color:#111111"] { color: #ffffff !important; }

@@ -34003,3 +34003,39 @@ html.theme-dark .fab-kind {
   html body #side-rail .buf-collapse:hover { background: rgba(255,255,255,0.08); color: #fff; }
   html body #side-rail .buf-collapse svg { width: 16px; height: 16px; }
 }
+
+/* Buffer-style Account Popover Menu (#buf-acct-pop) */
+@media (min-width: 1100px) {
+  .buf-acct-pop {
+    position: fixed; left: 10px; bottom: 64px; width: 256px; z-index: 9995;
+    background: #1c1d22; color: #e5e7eb; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    padding: 12px 0 8px; direction: ltr; font-family: inherit;
+  }
+  .buf-ap-head { padding: 4px 16px 12px; display: flex; flex-direction: column; gap: 3px; }
+  .buf-ap-email { font-size: 12px; color: #9ca3af; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .buf-ap-org { font-size: 15px; font-weight: 700; color: #ffffff; margin-top: 2px; }
+  .buf-ap-plan { font-size: 12px; color: #9ca3af; margin-bottom: 10px; }
+  .buf-ap-up {
+    width: 100%; height: 34px; border-radius: 8px; background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.14); color: #f3f4f6; font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  }
+  .buf-ap-up:hover { background: rgba(255,255,255,0.08); }
+  .buf-ap-sep { height: 1px; background: rgba(255,255,255,0.08); margin: 6px 0; }
+  .buf-ap-grp { display: flex; flex-direction: column; padding: 2px 6px; }
+  .buf-ap-grp button {
+    width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    border: 0; border-radius: 8px; background: transparent; color: #e5e7eb;
+    font: inherit; font-size: 13.5px; font-weight: 500; text-align: left; cursor: pointer;
+  }
+  .buf-ap-grp button:hover { background: rgba(255,255,255,0.07); color: #ffffff; }
+  .buf-ap-ic { width: 18px; text-align: center; font-size: 13px; color: #9ca3af; flex: none; }
+  .buf-ap-tx { flex: 1; }
+  .buf-ap-arr { color: #9ca3af; font-size: 16px; line-height: 1; }
+  .buf-ap-dot { width: 8px; height: 8px; border-radius: 50%; background: #eab308; display: inline-block; }
+  .buf-ap-pill { font-style: normal; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+  .buf-ap-pill.new { background: rgba(168,85,247,0.22); color: #e9d5ff; }
+  .buf-ap-pill.off { background: rgba(16,185,129,0.16); color: #6ee7b7; }
+  .buf-ap-pill.on { background: rgba(34,197,94,0.28); color: #bbf7d0; }
+}

@@ -15350,7 +15350,7 @@ function sideRailHTML() {
         </div>
       </div>
       <div class="buf-foot">
-        <button type="button" class="buf-user" onclick="${go(me)}">
+        <button type="button" class="buf-user" onclick="bufAcctPopToggle(event)">
           <span class="buf-uav">${reg ? `<span class="au-av xr-av" data-av-uid="${escHtml(u.uid)}">${escHtml(String(prof || 'U').trim().charAt(0) || 'U')}</span>` : '👤'}</span>
           <span class="buf-uinfo"><b>${escHtml(reg ? (prof || L('My Organization', 'החשבון שלי')) : L('My Organization', 'אורח'))}</b><small>${L('Free Plan', 'תוכנית חינמית')}</small></span>
         </button>
@@ -15359,6 +15359,54 @@ function sideRailHTML() {
     </div>`;
   return narrow + wide;
 }
+function bufAcctPopClose() {
+  const p = document.getElementById('buf-acct-pop');
+  if (p) p.remove();
+}
+function bufAcctPopToggle(e) {
+  if (e) e.stopPropagation();
+  const existing = document.getElementById('buf-acct-pop');
+  if (existing) { existing.remove(); return; }
+  const u = typeof auth !== 'undefined' && auth.currentUser;
+  const reg = u && !u.isAnonymous;
+  const isEn = typeof getUiLang === 'function' ? getUiLang() === 'en' : true;
+  const L = (en, he) => isEn ? en : he;
+  const email = (reg && u.email) || (reg && u.phoneNumber) || L('guest@black1white00.com', 'אורח באתר');
+  const orgName = (reg && typeof liveChatUserName === 'function' && liveChatUserName()) || L('My Organization', 'הארגון שלי');
+  const betaOn = localStorage.getItem('buf_beta_features') === '1';
+  const pop = document.createElement('div');
+  pop.id = 'buf-acct-pop';
+  pop.className = 'buf-acct-pop';
+  pop.onclick = ev => ev.stopPropagation();
+  pop.innerHTML = `
+    <div class="buf-ap-head">
+      <div class="buf-ap-email">${escHtml(email)}</div>
+      <div class="buf-ap-org">${escHtml(orgName)}</div>
+      <div class="buf-ap-plan">${L('Free plan · 4 channels', 'תוכנית חינמית · 4 ערוצים')}</div>
+      <button type="button" class="buf-ap-up" onclick="bufAcctPopClose(); if(typeof subPageOpen==='function')subPageOpen()"><span>⚡</span><span>${L('Upgrade Plan', 'שדרוג תוכנית')}</span></button>
+    </div>
+    <div class="buf-ap-sep"></div>
+    <div class="buf-ap-grp">
+      <button type="button" onclick="bufAcctPopClose(); if(typeof openSiteSettingsModal==='function')openSiteSettingsModal()"><span class="buf-ap-ic">⚙️</span><span class="buf-ap-tx">${L('Settings', 'הגדרות')}</span><i class="buf-ap-dot"></i></button>
+      <button type="button" onclick="bufAcctPopClose(); if(typeof fabOpen==='function')fabOpen('hub')"><span class="buf-ap-ic">⊞</span><span class="buf-ap-tx">${L('Channels', 'ערוצים')}</span></button>
+      <button type="button" onclick="bufAcctPopClose(); if(typeof subPageOpen==='function')subPageOpen()"><span class="buf-ap-ic">💲</span><span class="buf-ap-tx">${L('Plans and Billing', 'תוכניות וחיוב')}</span></button>
+      <button type="button" onclick="bufAcctPopClose(); if(typeof supportOpen==='function')supportOpen('ticket')"><span class="buf-ap-ic">❓</span><span class="buf-ap-tx">${L('Help & Support', 'עזרה ותמיכה')}</span><span class="buf-ap-arr">›</span></button>
+    </div>
+    <div class="buf-ap-sep"></div>
+    <div class="buf-ap-grp">
+      <button type="button" onclick="bufAcctPopClose(); if(window.SiteAIConnect&&SiteAIConnect.openSettings)SiteAIConnect.openSettings()"><span class="buf-ap-ic">&lt;/&gt;</span><span class="buf-ap-tx">API</span><em class="buf-ap-pill new">${L('New', 'חדש')}</em></button>
+      <button type="button" onclick="bufAcctPopClose(); if(typeof toggleConnectAiMenu==='function')toggleConnectAiMenu()"><span class="buf-ap-ic">⊞</span><span class="buf-ap-tx">${L('Apps & Integrations', 'אפליקציות וחיבורים')}</span><span class="buf-ap-arr">›</span></button>
+      <button type="button" onclick="const n=localStorage.getItem('buf_beta_features')==='1'?'0':'1'; localStorage.setItem('buf_beta_features',n); bufAcctPopClose(); bufAcctPopToggle();"><span class="buf-ap-ic">⚗️</span><span class="buf-ap-tx">${L('Beta Features', 'תכונות בטא')}</span><em class="buf-ap-pill ${betaOn ? 'on' : 'off'}">${betaOn ? L('On', 'פעיל') : L('Off', 'כבוי')}</em></button>
+      <button type="button" onclick="bufAcctPopClose(); try{navigator.clipboard.writeText(location.origin); if(typeof showCopyToast==='function')showCopyToast('${L('Invite link copied!', 'קישור ההזמנה הועתק!')}');}catch(e){}"><span class="buf-ap-ic">💬</span><span class="buf-ap-tx">${L('Refer a Friend', 'הזמן חבר')}</span></button>
+    </div>
+    <div class="buf-ap-sep"></div>
+    <div class="buf-ap-grp">
+      <button type="button" onclick="bufAcctPopClose(); if(${reg ? 'true' : 'false'}){if(typeof logoutUser==='function')logoutUser();else if(typeof auth!=='undefined'&&auth.signOut)auth.signOut();}else{if(typeof openLiveChatLogin==='function')openLiveChatLogin();}"><span class="buf-ap-ic">↪</span><span class="buf-ap-tx">${reg ? L('Log out', 'התנתקות') : L('Log in / Sign up', 'התחברות / הרשמה')}</span></button>
+    </div>`;
+  document.body.appendChild(pop);
+}
+if (typeof document !== 'undefined') document.addEventListener('click', () => bufAcctPopClose());
+window.bufAcctPopToggle = bufAcctPopToggle; window.bufAcctPopClose = bufAcctPopClose;
 // לחיצה על סמל בסרגל הצד: מתמלא לרגע (גם כשהוא פותח חלון ולא עמוד)
 function srailTap(b) { b.classList.add('tap'); setTimeout(() => b.classList.remove('tap'), 700); }
 window.srailTap = srailTap;
