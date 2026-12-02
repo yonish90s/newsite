@@ -36164,7 +36164,7 @@ async function mkPubPrefill(files, title, desc) {
   mkPubOpen();
   const t = document.getElementById('mkpub-title'); if (t) t.value = title || '';
   const d = document.getElementById('mkpub-desc'); if (d) d.value = desc || '';
-  for (const f of [...(files || [])].slice(0, 2)) {
+  for (const f of [...(files || [])].slice(0, 4)) {
     let data = '';
     if (f.type === 'image/gif') {
       data = await new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.onerror = () => res(''); r.readAsDataURL(f); });
@@ -36179,8 +36179,8 @@ async function mkPubPrefill(files, title, desc) {
 window.mkPubPrefill = mkPubPrefill;
 function lvQuickCount(inp) {
   const c = document.getElementById('lv-q-count');
-  const n = inp && inp.files ? Math.min(inp.files.length, 2) : 0;
-  if (c) c.textContent = n ? (n + ' / 2 photos') : '';
+  const n = inp && inp.files ? Math.min(inp.files.length, 4) : 0;
+  if (c) c.textContent = n ? (n + ' / 4 photos') : '';
 }
 function lvQuickPost() {
   const inp = document.getElementById('lv-ask-in');

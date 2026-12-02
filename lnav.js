@@ -143,7 +143,9 @@
   function filesCount() { var f = document.getElementById('lv-q-img'); return f && f.files ? f.files.length : 0; }
   function needPhoto() {
     if (filesCount()) return false;
-    if (typeof window.showCopyToast === 'function') window.showCopyToast('Add a photo to continue');
+    var msg = document.getElementById('bwl-q-err');
+    if (!msg) { msg = document.createElement('div'); msg.id = 'bwl-q-err'; msg.className = 'bwl-q-err'; var row = document.querySelector('.lv-q-row'); if (row) row.parentNode.insertBefore(msg, row.nextSibling); }
+    msg.textContent = 'Add at least one photo to post (up to 4)';
     return true;
   }
   document.addEventListener('submit', function (e) {
