@@ -24,6 +24,40 @@
     { id: 'sub', ic: '◆', he: 'מנוי', en: 'Subscription', go: function () { call('subPageOpen'); } }
   ];
 
+  /* ממלא את התפריט בכל עמודי האתר, לפי כפתורי הניווט הקיימים (נלחצים דרך הכפתור המקורי) */
+  function fillPages(nav) {
+    var box = nav.querySelector('.bwl-pages');
+    if (!box) return;
+    var src = Array.prototype.slice.call(document.querySelectorAll('.hdr-desk-nav button, .lib-desk-nav button'));
+    var seen = {};
+    var list = [];
+    src.forEach(function (b) {
+      var t = (b.textContent || '').trim();
+      if (!t) return;
+      /* מדלגים על עמודים שכבר מופיעים בתפריט, ועל כפתורים שמובילים לאותו מקום */
+      var key = (b.dataset.t || '') + '|' + (b.getAttribute('onclick') || '');
+      if (!b.dataset.t && !b.getAttribute('onclick')) key = 'label:' + t;
+      if (seen[key]) return;
+      seen[key] = 1;
+      var NOT_PAGES = ['Accept', 'More ▾', 'More', 'Back', 'View', 'תצוגה', 'Lang'];
+      var known = NOT_PAGES.indexOf(t) !== -1 || ITEMS.some(function (i) { return i.he === t || i.en === t; });
+      if (known) return;
+      list.push({ label: t, el: b });
+    });
+    box._pages = list;
+    box.innerHTML = '';
+    list.forEach(function (p, i) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bwl-row bwl-page';
+      btn.setAttribute('data-pg', String(i));
+      var ic = document.createElement('span'); ic.className = 'bwl-ic'; ic.textContent = '•';
+      var tx = document.createElement('span'); tx.textContent = p.label;
+      btn.appendChild(ic); btn.appendChild(tx);
+      box.appendChild(btn);
+    });
+  }
+
   function build() {
     if (document.getElementById('bw-lnav') || !document.body) return;
     var en = isEn();
@@ -36,6 +70,7 @@
       html += '<button type="button" class="bwl-row" data-id="' + i.id + '"><span class="bwl-ic">' + i.ic + '</span><span>' + (en ? i.en : i.he) + '</span></button>';
     });
     var silhouette = '<svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#b8c2ff"/><circle cx="20" cy="15" r="6.5" fill="#1e2a6b"/><path d="M8 36c1.5-7 6.5-10 12-10s10.5 3 12 10z" fill="#1e2a6b"/></svg>';
+    html += '<div class="bwl-pages"></div>';
     var TOOLS = [
       { sel: '#dm-pill', ic: '✈', en: 'Direct messages', he: 'הודעות ישירות' },
       { sel: '#global-chat-fab', ic: '💬', en: 'Public chat', he: 'צ׳אט ציבורי' },
@@ -53,12 +88,21 @@
       var b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.act === 'close') { setClosed(!document.documentElement.classList.contains('bwl-closed')); return; }
+      if (b.dataset.pg !== undefined) {
+        var box = nav.querySelector('.bwl-pages');
+        var page = box && box._pages ? box._pages[+b.dataset.pg] : null;
+        if (page && page.el) page.el.click();
+        return;
+      }
       if (b.dataset.proxy) { var real = document.querySelector(b.dataset.proxy); if (real) real.click(); return; }
       if (b.dataset.act === 'upload') { call('mkPubOpen'); return; }
       if (b.dataset.act === 'acct') { e.stopPropagation(); call('bufAcctPopToggle'); return; }
       for (var k = 0; k < ITEMS.length; k++) { if (ITEMS[k].id === b.dataset.id) { ITEMS[k].go(); return; } }
     });
     document.body.appendChild(nav);
+    fillPages(nav);
+    setTimeout(function () { fillPages(nav); }, 1500);
+    setTimeout(function () { fillPages(nav); }, 4000);
 
     var open = document.createElement('button');
     open.id = 'bwl-open';
