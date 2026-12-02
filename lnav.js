@@ -16,12 +16,16 @@
     saved: '<path d="M6 3h12v18l-6-4-6 4z"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/>',
     access: '<circle cx="12" cy="5" r="2"/><path d="M4 8h16M12 8v6l-3 6M12 14l3 6"/>'
   };
   function svg(name) {
     return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (PATHS[name] || '') + '</svg>';
   }
 
+  function langNow() {
+    try { return (localStorage.getItem('user_language_chosen') === '1' && localStorage.getItem('user_language') === 'he') ? 'he' : 'en'; } catch (e) { return 'en'; }
+  }
   function saved() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function save(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
   function setClosed(v) {
@@ -64,6 +68,8 @@
       html += '<button type="button" class="' + cls + '" data-id="' + i.id + '"><span class="bwl-ic">' + svg(i.ic) + '</span><span>' + i.he + '</span></button>';
     });
     var silhouette = '<svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#b8c2ff"/><circle cx="20" cy="15" r="6.5" fill="#1e2a6b"/><path d="M8 36c1.5-7 6.5-10 12-10s10.5 3 12 10z" fill="#1e2a6b"/></svg>';
+    var curLang = langNow();
+    html += '<button type="button" class="bwl-row bwl-lang" data-act="lang" aria-label="שינוי שפה"><span class="bwl-ic">' + svg('globe') + '</span><span>' + (curLang === 'en' ? 'English' : 'עברית') + '</span></button>';
     html += '<div class="bwl-acct-row">' +
       '<button type="button" class="bwl-row bwl-acct" data-act="acct" aria-label="חשבון"><span class="bwl-av">' + silhouette + '</span><span class="bwl-who"><b>הארגון שלי</b><small>תוכנית חינמית</small></span></button>' +
       '<button type="button" class="bwl-toggle" data-act="close" aria-label="סגירת התפריט" title="סגירת התפריט">‹</button></div>';
@@ -71,6 +77,7 @@
     nav.addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b) return;
+      if (b.dataset.act === 'lang') { var nl = langNow() === 'en' ? 'he' : 'en'; try { localStorage.setItem('user_language', nl); localStorage.setItem('user_language_chosen', '1'); } catch (err) {} location.reload(); return; }
       if (b.dataset.act === 'close') { setClosed(!document.documentElement.classList.contains('bwl-closed')); return; }
       if (b.dataset.act === 'acct') { e.stopPropagation(); call('bufAcctPopToggle'); return; }
       for (var k = 0; k < ITEMS.length; k++) { if (ITEMS[k].id === b.dataset.id) { ITEMS[k].go(); return; } }
