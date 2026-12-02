@@ -25608,7 +25608,7 @@ Object.assign(UI_EN, { 'מינימום': 'Minimum', 'מקסימום': 'Maximum' 
 let __uiTranslating = false;
 // לא נוגעים בקוד עצמו. הודעות משתמשים/תוכן מוגנים ממילא כי המילון מתרגם
 // רק מחרוזות מוכרות של הממשק — תוכן חופשי שהמשתמשים כתבו לא מופיע במילון.
-const UI_SKIP_SEL = 'script, style';
+const UI_SKIP_SEL = 'script, style, #bw-lnav';
 function translateChromeToEnglish() {
   if (getUiLang() !== 'en') return;
   document.documentElement.setAttribute('data-lang', 'en');
