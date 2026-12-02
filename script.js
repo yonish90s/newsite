@@ -26297,14 +26297,14 @@ function shopListHTML() {
     <div class="pp-desk-wrap">
       <div class="pp-desk-main">
         <div class="pp-deal-head">
-          <h2>שדרג לחשבון פרימיום</h2>
+          <h2>Upgrade to Premium</h2>
           <p id="pp-deal-sum">${cur.summary}</p>
         </div>
         <ul class="pp-desk-perks">
-          <li>✓ גישה מלאה למדריכי PDF, סרטונים וקבצי 3D</li>
-          <li>✓ קידום מודעות ודוחות מכירות, הוצאות ורווח</li>
-          <li>✓ תג VIP מיוחד בפרופיל ובשוק</li>
-          <li>✓ גלישה נקייה ללא פרסומות</li>
+          <li>✓ Full access to PDF guides, videos and 3D files</li>
+          <li>✓ Listing promotion, sales reports, expenses and profit</li>
+          <li>✓ Special VIP badge on your profile and in the market</li>
+          <li>✓ Ad-free browsing</li>
         </ul>
         <div class="pp-deal-plans">
           ${PRO_PLANS.map((p, i) => `<button type="button" class="pp-deal-plan${i === _proPlanIdx ? ' on' : ''}" onclick="proPickPlan(${i})">
@@ -26325,10 +26325,10 @@ function shopListHTML() {
         <button type="button" class="pp-deal-cta" id="pp-cta-btn" onclick="proStartTrial()">${cur.cta}</button>
         <p class="pp-deal-fine" id="pp-deal-fine">${cur.fine}</p>
         <nav class="pp-deal-foot">
-          <a href="#" onclick="event.preventDefault(); if(typeof showCopyToast==='function') showCopyToast('אין רכישות קודמות לשחזור')">שחזור רכישה</a>
-          <a href="#" onclick="event.preventDefault(); shopGo('checkout')">מימוש קוד</a>
-          <a href="#" onclick="event.preventDefault(); termsOpen()">תנאי שימוש</a>
-          <a href="#" onclick="event.preventDefault(); openLegal('privacy')">מדיניות פרטיות</a>
+          <a href="#" onclick="event.preventDefault(); if(typeof showCopyToast==='function') showCopyToast('No previous purchases to restore')">Restore purchase</a>
+          <a href="#" onclick="event.preventDefault(); shopGo('checkout')">Redeem code</a>
+          <a href="#" onclick="event.preventDefault(); termsOpen()">Terms of use</a>
+          <a href="#" onclick="event.preventDefault(); openLegal('privacy')">Privacy policy</a>
         </nav>
       </div>
       <aside class="pp-desk-hero" aria-hidden="true">
