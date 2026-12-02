@@ -49,7 +49,7 @@
     { id: 'new', ic: 'plus', he: '+ מודעה חדשה', go: function () { call('mkPubOpen'); } },
     { id: 'msg', ic: 'msg', he: 'הודעות', go: function () { call('openMessages'); } },
     { id: 'saved', ic: 'saved', he: 'שמורים', go: function () { call('openFavoritesPage'); } },
-    { id: 'me', ic: 'user', he: 'הפרופיל שלי', go: function () { clickNav(['Personal', 'הדמות שלי והמודעות שלי']); } },
+    { id: 'me', ic: 'user', he: 'הפרופיל שלי', go: function () { clickNav(['Personal']); } },
     { id: 'tools', ic: 'gear', he: 'כלים למוכרים', go: function () { clickNav(['Inventory & Store', 'Factories & 3D', 'Distributors & Couriers', 'חדר המוצרים ב-3D']); } }
   ];
 
