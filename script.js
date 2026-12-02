@@ -33227,7 +33227,13 @@ function lvHeroHTML() {
     <h1 class="lv-hero-t">תשאלו, תשתפו, תגלו</h1>
     <p class="lv-hero-s">מצאו מוצרים, שאלו את העוזר החכם או העלו מודעה לשוק בשנייה.</p>
     <form class="lv-ask" onsubmit="event.preventDefault(); lvHeroSubmit();">
-      <input id="lv-ask-in" class="lv-ask-in" type="text" placeholder="שאלו כל דבר או כתבו / לפרסום מהיר..." autocomplete="off">
+      <input id="lv-ask-in" class="lv-ask-in" type="text" placeholder="Quick post: first line is the title, then details..." autocomplete="off">
+      <div class="lv-q-row">
+        <input id="lv-q-img" type="file" accept="image/*" multiple hidden onchange="lvQuickCount(this)">
+        <button type="button" class="lv-q-photos" onclick="document.getElementById('lv-q-img').click()">Add photos</button>
+        <span id="lv-q-count" class="lv-q-count"></span>
+        <button type="button" class="lv-q-send" onclick="lvQuickPost()">Send</button>
+      </div>
       <div class="lv-ask-bar">
         <div class="lv-ask-r">
           <button type="button" class="lv-plus" onclick="mkPubOpen()" title="פרסום מודעה חדשה" aria-label="פרסום מודעה חדשה">+</button>
@@ -36154,6 +36160,44 @@ async function videoToGifDataUrl(file) {
     URL.revokeObjectURL(url);
   }
 }
+async function mkPubPrefill(files, title, desc) {
+  mkPubOpen();
+  const t = document.getElementById('mkpub-title'); if (t) t.value = title || '';
+  const d = document.getElementById('mkpub-desc'); if (d) d.value = desc || '';
+  for (const f of [...(files || [])].slice(0, 2)) {
+    let data = '';
+    if (f.type === 'image/gif') {
+      data = await new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.onerror = () => res(''); r.readAsDataURL(f); });
+    } else {
+      data = typeof artCompressImage === 'function' ? await artCompressImage(f) : '';
+    }
+    if (data) mkPub.images.push(data);
+  }
+  mkPubImgs();
+  if (typeof mkPubAuto === 'function') mkPubAuto();
+}
+window.mkPubPrefill = mkPubPrefill;
+function lvQuickCount(inp) {
+  const c = document.getElementById('lv-q-count');
+  const n = inp && inp.files ? Math.min(inp.files.length, 2) : 0;
+  if (c) c.textContent = n ? (n + ' / 2 photos') : '';
+}
+function lvQuickPost() {
+  const inp = document.getElementById('lv-ask-in');
+  const f = document.getElementById('lv-q-img');
+  const txt = (inp ? inp.value : '').trim();
+  const files = f && f.files ? f.files : [];
+  if (!txt && !files.length) { if (typeof showCopyToast === 'function') showCopyToast('Write something or add photos first'); return; }
+  const lines = txt.split('\n');
+  const title = (lines[0] || '').slice(0, 120);
+  const desc = lines.length > 1 ? lines.slice(1).join('\n') : '';
+  mkPubPrefill(files, title, desc);
+  if (inp) inp.value = '';
+  if (f) f.value = '';
+  lvQuickCount(f);
+}
+window.lvQuickPost = lvQuickPost;
+window.lvQuickCount = lvQuickCount;
 function mkPubAdd() {
   const inp = document.createElement('input');
   inp.type = 'file'; inp.accept = 'image/*,video/*'; inp.multiple = true;
