@@ -15388,16 +15388,12 @@ function bufAcctPopToggle(e) {
     <div class="buf-ap-sep"></div>
     <div class="buf-ap-grp">
       <button type="button" onclick="bufAcctPopClose(); if(typeof openSiteSettingsModal==='function')openSiteSettingsModal()"><span class="buf-ap-ic">⚙️</span><span class="buf-ap-tx">${L('Settings', 'הגדרות')}</span><i class="buf-ap-dot"></i></button>
-      <button type="button" onclick="bufAcctPopClose(); if(typeof fabOpen==='function')fabOpen('hub')"><span class="buf-ap-ic">⊞</span><span class="buf-ap-tx">${L('Channels', 'ערוצים')}</span></button>
       <button type="button" onclick="bufAcctPopClose(); if(typeof subPageOpen==='function')subPageOpen()"><span class="buf-ap-ic">💲</span><span class="buf-ap-tx">${L('Plans and Billing', 'תוכניות וחיוב')}</span></button>
+      <button type="button" onclick="bufAcctPopClose(); if(typeof supportOpen==='function')supportOpen('ticket')"><span class="buf-ap-ic">✖</span><span class="buf-ap-tx">${L('Request cancellation', 'בקשת ביטול מנוי')}</span></button>
       <button type="button" onclick="bufAcctPopClose(); if(typeof supportOpen==='function')supportOpen('ticket')"><span class="buf-ap-ic">❓</span><span class="buf-ap-tx">${L('Help & Support', 'עזרה ותמיכה')}</span><span class="buf-ap-arr">›</span></button>
     </div>
     <div class="buf-ap-sep"></div>
     <div class="buf-ap-grp">
-      <button type="button" onclick="bufAcctPopClose(); if(window.SiteAIConnect&&SiteAIConnect.openSettings)SiteAIConnect.openSettings()"><span class="buf-ap-ic">&lt;/&gt;</span><span class="buf-ap-tx">API</span><em class="buf-ap-pill new">${L('New', 'חדש')}</em></button>
-      <button type="button" onclick="bufAcctPopClose(); if(typeof toggleConnectAiMenu==='function')toggleConnectAiMenu()"><span class="buf-ap-ic">⊞</span><span class="buf-ap-tx">${L('Apps & Integrations', 'אפליקציות וחיבורים')}</span><span class="buf-ap-arr">›</span></button>
-      <button type="button" onclick="const n=localStorage.getItem('buf_beta_features')==='1'?'0':'1'; localStorage.setItem('buf_beta_features',n); bufAcctPopClose(); bufAcctPopToggle();"><span class="buf-ap-ic">⚗️</span><span class="buf-ap-tx">${L('Beta Features', 'תכונות בטא')}</span><em class="buf-ap-pill ${betaOn ? 'on' : 'off'}">${betaOn ? L('On', 'פעיל') : L('Off', 'כבוי')}</em></button>
-      <button type="button" onclick="bufAcctPopClose(); try{navigator.clipboard.writeText(location.origin); if(typeof showCopyToast==='function')showCopyToast('${L('Invite link copied!', 'קישור ההזמנה הועתק!')}');}catch(e){}"><span class="buf-ap-ic">💬</span><span class="buf-ap-tx">${L('Refer a Friend', 'הזמן חבר')}</span></button>
     </div>
     <div class="buf-ap-sep"></div>
     <div class="buf-ap-grp">
@@ -44799,7 +44795,7 @@ Object.assign(window, { mgmtOpen, mgmtRender, mgmtToggleMoney, mgmtSetRange, mgm
     bar.setAttribute('dir', 'rtl');
     bar.innerHTML = `
       <div class="vip-promo-in">
-        <span class="vip-promo-txt">מבצע חודשי — <u>30% הנחה</u> במנוי באתר</span>
+        <span class="vip-promo-txt">מבצע חודשי — <u>30% הנחה</u>&nbsp;במנוי באתר</span>
         <div class="vip-promo-cd" aria-label="זמן שנותר למבצע החודשי">
           <div class="vip-cd-u"><b id="vip-cd-d">00</b><span>ימים</span></div>
           <div class="vip-cd-u"><b id="vip-cd-h">00</b><span>שעות</span></div>
