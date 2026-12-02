@@ -26229,25 +26229,25 @@ let _proPlanIdx = 0;
 const PRO_PLANS = [
   {
     id: 'yearly',
-    badge: '20% הנחה לשנה הראשונה',
-    name: 'שנתי',
+    badge: '20% off the first year',
+    name: 'Yearly',
     oldPrice: '₪254.90',
     price: '₪204.90',
-    sub: 'לשנה אחת, ואז ₪254.90',
-    summary: 'שנה ראשונה ₪204.90, ואז ₪254.90 לשנה',
-    cta: 'קבל שנה ב-₪204.90',
-    fine: 'חיוב ₪204.90 היום. מתחדש ב-₪254.90 לשנה. ניתן לבטל בכל עת בהגדרות.'
+    sub: 'For one year, then ₪254.90',
+    summary: 'First year ₪204.90, then ₪254.90 per year',
+    cta: 'Get a year for ₪204.90',
+    fine: 'Charged ₪204.90 today. Renews at ₪254.90 per year. Cancel anytime in settings.'
   },
   {
     id: 'monthly',
-    badge: '3 ימי ניסיון חינם',
-    name: 'חודשי',
+    badge: '3-day free trial',
+    name: 'Monthly',
     oldPrice: '',
     price: '₪39.90',
-    sub: 'לחודש',
-    summary: '3 ימי ניסיון חינם, ואז ₪39.90 לחודש',
-    cta: 'התחל מנוי חודשי ב-₪39.90',
-    fine: '3 ימי ניסיון חינם, ולאחר מכן חיוב ₪39.90 לחודש. ניתן לבטל בכל עת בהגדרות.'
+    sub: 'per month',
+    summary: '3-day free trial, then ₪39.90 per month',
+    cta: 'Start monthly for ₪39.90',
+    fine: '3-day free trial, then ₪39.90 per month. Cancel anytime in settings.'
   }
 ];
 function proPickPlan(idx) {
