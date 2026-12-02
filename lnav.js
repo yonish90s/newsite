@@ -51,7 +51,7 @@
       btn.type = 'button';
       btn.className = 'bwl-row bwl-page';
       btn.setAttribute('data-pg', String(i));
-      var ic = document.createElement('span'); ic.className = 'bwl-ic'; ic.textContent = '•';
+      var ic = document.createElement('span'); ic.className = 'bwl-ic bwl-word'; ic.textContent = (p.label.split(/\s+/)[0] || '').slice(0, 9);
       var tx = document.createElement('span'); tx.textContent = p.label;
       btn.appendChild(ic); btn.appendChild(tx);
       box.appendChild(btn);
