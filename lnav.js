@@ -44,9 +44,9 @@
 
   /* המבנה החדש: 7 פריטים בלבד */
   var ITEMS = [
+    { id: 'new', ic: 'plus', he: '+ מודעה חדשה', go: function () { call('mkPubOpen'); } },
     { id: 'home', ic: 'home', he: 'בית', go: function () { call('navigateToPage', 'page-home-feed'); } },
     { id: 'search', ic: 'search', he: 'חיפוש', go: function () { call('openSiteSearch'); } },
-    { id: 'new', ic: 'plus', he: '+ מודעה חדשה', go: function () { call('mkPubOpen'); } },
     { id: 'msg', ic: 'msg', he: 'הודעות', go: function () { call('openMessages'); } },
     { id: 'saved', ic: 'saved', he: 'שמורים', go: function () { call('openFavoritesPage'); } },
     { id: 'me', ic: 'user', he: 'הפרופיל שלי', go: function () { clickNav(['Personal']); } },
