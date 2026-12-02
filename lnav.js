@@ -75,3 +75,32 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
   else build();
 })();
+
+/* מחשב: במקום שורת הסינונים בדף הבית מוצג חלון חיפוש יפה (עותק של חיפוש השורה העליונה) */
+(function () {
+  if (window.__bwHSearch) return;
+  window.__bwHSearch = true;
+  function place() {
+    if (window.innerWidth < 901) return;
+    var bar = document.querySelector('.home-ctrl-bar');
+    if (!bar || bar.previousElementSibling && bar.previousElementSibling.classList.contains('bwl-hsearch')) return;
+    var src = document.querySelector('header.apple-nav .hdr-search');
+    if (!src) return;
+    var f = src.cloneNode(true);
+    f.classList.add('bwl-hsearch');
+    f.removeAttribute('id');
+    f.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
+    var inp = f.querySelector('input');
+    if (inp) inp.value = '';
+    f.setAttribute('onsubmit', '');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var o = document.getElementById('hdr-search-q');
+      if (o && inp) o.value = inp.value;
+      if (typeof window.hdrSearchGo === 'function') window.hdrSearchGo();
+    });
+    bar.parentNode.insertBefore(f, bar);
+  }
+  new MutationObserver(place).observe(document.documentElement, { childList: true, subtree: true });
+  place();
+})();
