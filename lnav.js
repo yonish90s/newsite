@@ -181,6 +181,13 @@
     var inp = f.querySelector('input');
     if (inp) inp.value = '';
     f.setAttribute('onsubmit', '');
+    /* מקלידים כאן - מיד נפתחת תוצאות החיפוש (החיפוש המקורי מופעל עם אותו טקסט) */
+    if (inp) inp.addEventListener('input', function () {
+      var o = document.getElementById('hdr-search-q');
+      if (!o) return;
+      o.value = inp.value;
+      o.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       var o = document.getElementById('hdr-search-q');
