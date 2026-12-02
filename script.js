@@ -39386,8 +39386,8 @@ function rentDetailHTML(r) {
             ${r.uid && auth.currentUser && auth.currentUser.uid === r.uid ? '' : `<button type="button" class="mk-rv-write" onclick="rentRevWrite()">כתיבת ביקורת</button>`}</div>
           <div class="mk-rev-form" hidden data-id="${escHtml(r.id)}" data-uid="${escHtml(r.uid || '')}">
             <div class="mk-rev-pick" role="group" aria-label="דירוג">${[1, 2, 3, 4, 5].map(n => `<button type="button" aria-label="${n} כוכבים" onclick="rentRevPick(this, ${n})">${RENT_STAR}</button>`).join('')}</div>
-            <textarea class="mk-rev-text" rows="2" maxlength="1000" placeholder="איך היה מול ${escHtml(owner)}?"></textarea>
-            <button type="button" class="mk-rev-send" onclick="rentRevSend(this)">שליחת ביקורת</button>
+            <textarea class="mk-rev-text" rows="2" maxlength="1000" placeholder="How was the deal with ${escHtml(owner)}?"></textarea>
+            <button type="button" class="mk-rev-send" onclick="rentRevSend(this)">Submit review</button>
           </div>
           <div class="mk-rev-list"></div>
           <button type="button" class="mk-rv-all bb-allbtn" hidden onclick="this.parentElement.classList.add('all'); this.hidden = true">לכל הביקורות</button>
