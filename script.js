@@ -15300,7 +15300,7 @@ function sideRailHTML() {
       <button type="button" class="xr-new-ic" onclick="mkPubOpen()" title="${L('New Post', 'פרסום חדש')}" aria-label="${L('New Post', 'פרסום חדש')}">+</button>
       ${nb('home', 'home', L('Home', 'בית'), 'goToHomePage()')}
       ${nb('ai', 'agent', L('Create', 'יצירה'), "if(typeof window._siteAiToggle==='function')window._siteAiToggle(true)")}
-      ${nb('pub', 'create', L('Publish', 'פרסום'), 'mkPubOpen()')}
+      ${nb('pub', 'create', L('Publish', 'פרסום'), 'bufPublishOpen()')}
       ${nb('chat', 'chat', L('Community', 'קהילה'), 'openMessages()')}
       ${nb('mgmt', 'stats', L('Insights', 'תובנות'), "mgmtOpen('store')")}
       <i class="xr-sep"></i>
@@ -15323,7 +15323,7 @@ function sideRailHTML() {
         <nav class="buf-nav">
           ${navRow('home', 'home', L('Home', 'בית'), 'goToHomePage()')}
           ${navRow('ai', 'agent', L('Create', 'יצירה עם AI'), "if(typeof window._siteAiToggle==='function')window._siteAiToggle(true)")}
-          ${navRow('pub', 'pinned', L('Publish', 'פרסום'), 'mkPubOpen()', totalItems)}
+          ${navRow('pub', 'pinned', L('Publish', 'פרסום'), 'bufPublishOpen()', totalItems)}
           ${navRow('chat', 'chat', L('Community', 'הודעות וקהילה'), 'openMessages()')}
           ${navRow('mgmt', 'stats', L('Insights', 'מלאי ותובנות'), "mgmtOpen('store')")}
         </nav>
@@ -15407,6 +15407,98 @@ function bufAcctPopToggle(e) {
 }
 if (typeof document !== 'undefined') document.addEventListener('click', () => bufAcctPopClose());
 window.bufAcctPopToggle = bufAcctPopToggle; window.bufAcctPopClose = bufAcctPopClose;
+
+let bufPubView = 'calendar';
+let bufPubWeekOffset = 0;
+function bufPublishOpen(view) {
+  if (view === 'list' || view === 'calendar') bufPubView = view;
+  if (typeof mainContent === 'undefined' || !mainContent) return;
+  window.__detailOpen = false;
+  const isEn = typeof getUiLang === 'function' ? getUiLang() === 'en' : true;
+  const L = (en, he) => isEn ? en : he;
+  const now = new Date();
+  const startOfWeek = new Date(now);
+  startOfWeek.setDate(now.getDate() - now.getDay() + (bufPubWeekOffset * 7));
+  startOfWeek.setHours(0, 0, 0, 0);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(startOfWeek);
+    d.setDate(startOfWeek.getDate() + i);
+    return d;
+  });
+  const dayNames = isEn
+    ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    : ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+  const monthLabel = days[0].toLocaleDateString(isEn ? 'en-US' : 'he-IL', { month: 'short', year: 'numeric' });
+  const all = typeof mktAll === 'function' ? mktAll() : [];
+  const u = typeof auth !== 'undefined' && auth.currentUser;
+  const mine = u && !u.isAnonymous ? all.filter(r => r && r.uid === u.uid) : all.slice(0, 12);
+  const posts = mine.length ? mine : all.slice(0, 10);
+  const hours = [8, 10, 12, 14, 16, 18, 20];
+  const fmtHour = h => h === 12 ? '12 PM' : h > 12 ? `${h - 12} PM` : `${h} AM`;
+  const todayStr = now.toDateString();
+
+  const calHTML = `<div class="buf-cal">
+    <div class="buf-cal-head">
+      <div class="buf-cal-gutter"></div>
+      ${days.map((d, i) => `<div class="buf-cal-day${d.toDateString() === todayStr ? ' today' : ''}"><span>${dayNames[i]}</span><b>${d.getDate()}</b></div>`).join('')}
+    </div>
+    <div class="buf-cal-body">
+      ${hours.map(h => `<div class="buf-cal-row">
+        <div class="buf-cal-time">${fmtHour(h)}</div>
+        ${days.map(d => {
+          const slotPosts = posts.filter(p => {
+            const ts = Number(p.schedAt || p.t || 0);
+            if (!ts) return false;
+            const pd = new Date(ts);
+            return pd.toDateString() === d.toDateString() && Math.abs(pd.getHours() - h) <= 1;
+          }).slice(0, 2);
+          return `<div class="buf-cal-cell" onclick="mkPubOpen()">
+            ${slotPosts.map(p => `<button type="button" class="buf-cal-post" onclick="event.stopPropagation(); rentOpen('${artEsc(p.id)}')"><b>${escHtml(String(p.title || '').slice(0, 24))}</b>${Number(p.price) > 0 ? `<small>₪${Number(p.price)}</small>` : ''}</button>`).join('')}
+          </div>`;
+        }).join('')}
+      </div>`).join('')}
+    </div>
+  </div>`;
+
+  const listHTML = `<div class="buf-plist">
+    ${posts.length ? posts.map(p => `<div class="buf-prow" onclick="rentOpen('${artEsc(p.id)}')">
+      <div class="buf-pthumb">${p.img ? `<img src="${escHtml(p.img)}" alt="">` : '📝'}</div>
+      <div class="buf-pinfo"><b>${escHtml(p.title || 'Post')}</b><small>${escHtml(p.city || 'Marketplace')} · ${p.t ? new Date(p.t).toLocaleDateString(isEn ? 'en-US' : 'he-IL') : ''}</small></div>
+      <div class="buf-pprice">${Number(p.price) > 0 ? `₪${Number(p.price).toLocaleString()}` : L('Free / 3D', 'חינם / 3D')}</div>
+      <button type="button" class="buf-pedit" onclick="event.stopPropagation(); mkPubOpen()">${L('Duplicate', 'שכפול')}</button>
+    </div>`).join('') : `<div class="buf-empty">${L('No posts yet. Click + New Post to publish.', 'אין פוסטים עדיין. לחץ + New Post כדי לפרסם.')}</div>`}
+  </div>`;
+
+  mainContent.innerHTML = `<div class="buf-pub" dir="${isEn ? 'ltr' : 'rtl'}">
+    <header class="buf-pub-top">
+      <div class="buf-pub-title"><span>📅</span><h1>${L('Publish', 'פרסום פוסטים')}</h1></div>
+      <div class="buf-pub-acts">
+        <div class="buf-seg">
+          <button type="button" class="${bufPubView === 'list' ? 'on' : ''}" onclick="bufPublishOpen('list')">☰ ${L('List', 'רשימה')}</button>
+          <button type="button" class="${bufPubView === 'calendar' ? 'on' : ''}" onclick="bufPublishOpen('calendar')">📅 ${L('Calendar', 'לוח שנה')}</button>
+        </div>
+        <button type="button" class="buf-new-post-btn" onclick="mkPubOpen()">+ ${L('New Post', 'פוסט חדש')}</button>
+      </div>
+    </header>
+    <div class="buf-pub-bar">
+      <div class="buf-pub-nav">
+        <button type="button" onclick="bufPubWeekOffset--; bufPublishOpen()">‹</button>
+        <button type="button" onclick="bufPubWeekOffset++; bufPublishOpen()">›</button>
+        <b>${escHtml(monthLabel)}</b>
+        <button type="button" class="buf-pill-btn" onclick="bufPubWeekOffset=0; bufPublishOpen()">${L('Today', 'היום')}</button>
+        <span class="buf-pill-btn">${L('Week', 'שבוע')} ⌄</span>
+      </div>
+      <div class="buf-pub-filters">
+        <span>⊞ ${L('Channels', 'ערוצים')} ⌄</span>
+        <span>${L('All Posts', 'כל הפוסטים')} ⌄</span>
+        <span>🏷️ ${L('Tags', 'תגיות')} ⌄</span>
+        <span>🌐 Jerusalem ⌄</span>
+      </div>
+    </div>
+    ${bufPubView === 'calendar' ? calHTML : listHTML}
+  </div>`;
+}
+window.bufPublishOpen = bufPublishOpen;
 // לחיצה על סמל בסרגל הצד: מתמלא לרגע (גם כשהוא פותח חלון ולא עמוד)
 function srailTap(b) { b.classList.add('tap'); setTimeout(() => b.classList.remove('tap'), 700); }
 window.srailTap = srailTap;
@@ -43945,17 +44037,46 @@ function mgmtRender() {
   const hasBkAlert = bookings.some(b => b.status === 'pending');
   const blinkDot = on => on ? '<i class="mgmt-blink-dot" aria-hidden="true"></i>' : '';
 
-  mainContent.innerHTML = `<div class="mgmt-page">
-    <header class="mgmt-head">
+  const isEn = typeof getUiLang === 'function' ? getUiLang() === 'en' : true;
+  const L = (en, he) => isEn ? en : he;
+  const totalRev = mgmtSales.reduce((s, x) => s + Number(x.amount || x.total || 0), 0);
+  const totalStock = items.reduce((s, x) => s + (x.stock !== null && x.stock !== undefined ? Number(x.stock) : 0), 0);
+  mainContent.innerHTML = `<div class="mgmt-page buf-dash" dir="${isEn ? 'ltr' : 'rtl'}">
+    <header class="mgmt-head buf-ins-head">
       <div>
-        <h1>📊 ניהול החנות, התורים והמלאי</h1>
-        <p>עריכה מהירה בשורות, גרף מכירות חי, מפיצים ושליחים, מפעלים ותורים</p>
+        <h1>📊 ${L('Insights', 'תובנות והזמנות')}</h1>
+        <p>${L('Orders, inventory, sales, distributors and 3D factory queues', 'ניהול הזמנות, מלאי, מכירות, מפיצים ותורים למפעלים')}</p>
       </div>
       <div class="mgmt-head-acts">
-        <button type="button" class="fab-btn-sec" onclick="mgmtOpen('distributors')">🚚 מפיצים ושליחים</button>
-        <button type="button" class="fab-btn-sec" onclick="fabOpen('hub')">🏭 מפעלים ו-3D</button>
+        <button type="button" class="buf-pill-btn" onclick="mgmtOpen('orders')">📦 ${L('Orders', 'הזמנות')} (${ordersList.length})</button>
+        <button type="button" class="buf-pill-btn" onclick="mgmtOpen('distributors')">🚚 ${L('Distributors', 'מפיצים')}</button>
+        <button type="button" class="buf-pill-btn" onclick="fabOpen('hub')">🏭 ${L('3D & Factories', 'מפעלים ו-3D')}</button>
       </div>
     </header>
+    <div class="buf-ins-filters">
+      <div class="buf-seg">
+        <button type="button">${L('7 Days', '7 ימים')}</button>
+        <button type="button" class="on">${L('30 Days', '30 ימים')}</button>
+        <button type="button">${L('Month to Date', 'החודש')}</button>
+      </div>
+      <div class="buf-pub-filters">
+        <span>⊞ ${L('Channels', 'ערוצים')} ⌄</span>
+        <span>🏷️ ${L('Tags', 'תגיות')} ⌄</span>
+      </div>
+    </div>
+    <section class="buf-sum-card">
+      <div class="buf-sum-top"><b>${L('Summary', 'סיכום')}</b><small>${L('Live store & order metrics', 'נתוני חנות והזמנות בזמן אמת')}</small></div>
+      <div class="buf-sum-grid">
+        <div class="buf-kpi"><span>${L('Orders', 'הזמנות')}</span><b>${ordersList.length}</b></div>
+        <div class="buf-kpi"><span>${L('Active Listings', 'מודעות פעילות')}</span><b>${items.length}</b></div>
+        <div class="buf-kpi"><span>${L('Revenue', 'הכנסות')}</span><b>₪${totalRev.toLocaleString()}</b></div>
+        <div class="buf-kpi"><span>${L('Stock Units', 'יחידות במלאי')}</span><b>${totalStock}</b></div>
+        <div class="buf-kpi"><span>${L('Bookings', 'תורים')}</span><b>${bookings.length}</b></div>
+        <div class="buf-kpi"><span>${L('Distributors', 'מפיצים')}</span><b>${mgmtDistributors.length}</b></div>
+        <div class="buf-kpi"><span>${L('Suppliers', 'ספקים')}</span><b>${mgmtSuppliers.length}</b></div>
+        <div class="buf-kpi"><span>${L('Sales Logs', 'עסקאות')}</span><b>${mgmtSales.length}</b></div>
+      </div>
+    </section>
     <div class="mgmt-money-bar">
       <label class="mgmt-chk-pill green${mgmtMoneyOpen ? ' on' : ''}">
         <input type="checkbox" ${mgmtMoneyOpen ? 'checked' : ''} onchange="mgmtToggleMoney(this.checked)">

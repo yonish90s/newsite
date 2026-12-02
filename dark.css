@@ -5128,6 +5128,26 @@ html.theme-dark .buf-ap-up:hover { background: rgba(17, 17, 17, 0.08) !important
 html.theme-dark .buf-ap-sep { background: rgba(17, 17, 17, 0.08) !important; }
 html.theme-dark .buf-ap-grp button:hover { background: rgba(17, 17, 17, 0.07) !important; }
 }
+html.theme-dark .buf-pub, html.theme-dark .buf-dash { background: #262626 !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; }
+html.theme-dark .buf-seg { background: #262626 !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; }
+html.theme-dark .buf-new-post-btn { border: 1px solid rgba(255, 255, 255, 0.1) !important; background: #262626 !important; }
+html.theme-dark .buf-pub-bar { border-top: 1px solid rgba(255, 255, 255, 0.1) !important; }
+html.theme-dark .buf-pub-nav > button:not(.buf-pill-btn) { background: rgba(17, 17, 17, 0.05) !important; }
+html.theme-dark .buf-pill-btn { border: 1px solid rgba(255, 255, 255, 0.1) !important; background: #262626 !important; }
+html.theme-dark .buf-pill-btn:hover { background: #262626 !important; }
+html.theme-dark .buf-cal { border: 1px solid rgba(255, 255, 255, 0.1) !important; background: #262626 !important; }
+html.theme-dark .buf-cal-head { border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important; }
+html.theme-dark .buf-cal-day { border-left: 1px solid rgba(255, 255, 255, 0.1) !important; }
+html.theme-dark .buf-cal-row { border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important; }
+html.theme-dark .buf-cal-time { color: #d0d0d0 !important; }
+html.theme-dark .buf-cal-cell { border-left: 1px solid rgba(255, 255, 255, 0.1) !important; }
+html.theme-dark .buf-cal-cell:hover { background: rgba(17, 17, 17, 0.03) !important; }
+html.theme-dark .buf-prow { background: #262626 !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; }
+html.theme-dark .buf-prow:hover { background: #262626 !important; }
+html.theme-dark .buf-pthumb { background: #262626 !important; }
+html.theme-dark .buf-pedit { border: 1px solid rgba(255, 255, 255, 0.1) !important; background: #262626 !important; }
+html.theme-dark .buf-sum-card { background: #262626 !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; }
+html.theme-dark .buf-kpi { background: #262626 !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; }
 /* inline */
 html.theme-dark [style*="color:#333333"] { color: #ffffff !important; }
 html.theme-dark [style*="color:#111111"] { color: #ffffff !important; }
