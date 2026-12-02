@@ -25493,7 +25493,38 @@ Object.assign(UI_EN, {
   'מסך מלא': 'Full screen', 'הצגת הסיסמה': 'Show password', 'תפריט נגישות — פתיחת הגדרות נגישות ותצוגה': 'Accessibility menu — open accessibility and display settings',
   'סגירת הגדרות הנגישות': 'Close accessibility settings', 'הקטנת גודל טקסט': 'Decrease text size', 'הגדלת גודל טקסט': 'Increase text size', 'הקטנת מרווח שורות': 'Decrease line spacing',
   'הגדלת מרווח שורות': 'Increase line spacing', 'הקטנת מרווח אותיות': 'Decrease letter spacing', 'הגדלת מרווח אותיות': 'Increase letter spacing', 'שם משתמש': 'Username', 'סיסמה': 'Password',
-  'הקלד הודעה...': 'Type a message...', 'שם או כינוי': 'Name or nickname', 'שם (אופציונלי)': 'Name (optional)'
+  'הקלד הודעה...': 'Type a message...', 'שם או כינוי': 'Name or nickname', 'שם (אופציונלי)': 'Name (optional)',
+  // פרומו עליון, ניווט עליון, פילטרים וכרטיסי שוק
+  'מבצע חודשי — 30% הנחה במנוי באתר': 'Monthly Promo — 30% Off Site Subscription',
+  'ימים': 'Days', 'שעות': 'Hours', 'דקות': 'Mins', 'שניות': 'Secs',
+  'למסלולי המנוי ←': 'View Plans →', 'זמן שנותר למבצע החודשי': 'Time left for monthly promo', 'סגירת שורת המבצע': 'Close promo banner',
+  'שוק': 'Market', 'חשבון': 'Account', 'עוד ▾': 'More ▾', 'שפה': 'Lang', 'פרטי': 'DM', 'זמן': 'Time', 'הרשמה': 'Sign up',
+  'חיפוש': 'Search', 'העגלה שלי': 'My Cart', 'הצעות מחיר': 'Offers', 'העלאת מודעה': 'New Post',
+  'דיווח על תקלה או בעיה באתר': 'Report a Bug', 'הודעות פרטיות (DM)': 'Direct Messages (DM)', 'סינון לפי זמן': 'Filter by Time',
+  'יצירת חשבון חינם': 'Create Free Account', 'חשבון משתמש': 'User Account',
+  'שאלה ופרסום מהיר': 'Quick Ask & Post', 'שאלה  מהיר': 'Quick Ask & Post', 'בחירת מודל': 'Select Model',
+  '⚡ Gemini 3.5 Flash-Lite (ברירת מחדל)': '⚡ Gemini 3.5 Flash-Lite (Default)', 'Gemini 3.5 Flash-Lite (ברירת מחדל)': 'Gemini 3.5 Flash-Lite (Default)',
+  '🧠 SmolLM2 (חינמי ומהיר)': '🧠 SmolLM2 (Free & Fast)', 'SmolLM2 (חינמי ומהיר)': 'SmolLM2 (Free & Fast)',
+  '✨ עוזר האתר (מיידי)': '✨ Site Assistant (Instant)', 'עוזר האתר (מיידי)': 'Site Assistant (Instant)',
+  'רעיונות למוצרים, מודלי 3D ומוצרים מיוחדים מהקהילה': 'Product Ideas, 3D Models & Special Community Finds',
+  'Product Ideas, מודלי 3D ומוצרים מיוחדים מהקהילה': 'Product Ideas, 3D Models & Special Community Finds',
+  '+ העלה רעיון': '+ Post Idea', 'הכול': 'All', 'חדש': 'New', 'הנחה': 'Discount', 'מחיר': 'Price',
+  'סגירת פתיח': 'Close intro', 'סינון ומיון': 'Filter & Sort',
+  'מודעה נעולה': 'Locked Listing', '↻ גררו 360°': '↻ Drag 360°', 'גררו 360°': 'Drag 360°',
+  'תמונת GIF מונפשת': 'Animated GIF', 'מודל תלת־מימד (3D) אינטראקטיבי': 'Interactive 3D Model', 'משתמש מאומת': 'Verified User',
+  'מודעה נעולה למנויי VIP — לחצו לפתיחה ושדרוג המנוי כדי לצפות בכל הפרטים והקבצים': 'Locked for VIP members — click to open and upgrade to view full details & files',
+  'מודל תלת־מימד אינטראקטיבי — גררו עם העכבר כדי לסובב 360°': 'Interactive 3D model — drag with mouse to rotate 360°',
+  'ניהול': 'Manage', 'AI חינמי': 'Free AI', 'צ׳אט ציבורי': 'Public Chat', 'עוזר AI חינמי': 'Free AI Assistant',
+  'נועה': 'Noa', 'דניאל': 'Daniel', 'רוני': 'Roni', 'הילה רוזן': 'Hila Rosen', 'מאיה כהן': 'Maya Cohen',
+  'נוטרי 3D': 'Nutri 3D', 'סטודיו 3D': 'Studio 3D', 'סופר 3D': 'Super 3D', 'טבע 3D': 'Nature 3D', 'שף 3D': 'Chef 3D',
+  'חיישן תנועה ומכ״ם חכם לבית': 'Smart Home Motion & Radar Sensor',
+  'סורק תלת־מימד קומפקטי לשולחן': 'Compact Desktop 3D Scanner',
+  'מנורת טבעת חכמה לשולחן': 'Smart Desk Ring Lamp',
+  'שולחן עץ עגול מעוצב מאיקאה, כחדש': 'IKEA Round Wooden Dining Table, Like New',
+  'דונאט תלת־מימדי': '3D Glazed Donut', 'תפוח עץ תלת־מימדי': '3D Red Apple', 'במבוק טבעי תלת־מימדי': '3D Natural Bamboo',
+  'חלב טרי 3% בקרטון': 'Fresh 3% Milk Carton', 'שיבולת שועל מלאה': 'Whole Rolled Oats',
+  'יוגורט ביו טבעי 1.5%': 'Natural Bio Yogurt 1.5%', 'המבורגר תלת־מימדי': '3D Classic Burger',
+  'GIF דוגמה': 'Sample GIF', 'קק״ל (3D דוגמה)': 'kcal (3D Sample)', 'קק״ל (סובבו לאחור)': 'kcal (Rotate to back)'
 });
 UI_EN_PATTERNS.push(
   [/([\d,]+)\s*גלריות/g, '$1 galleries'],
@@ -25587,6 +25618,7 @@ function translateChromeToEnglish() {
   document.documentElement.setAttribute('data-lang', 'en');
   document.documentElement.lang = 'en';
   document.documentElement.dir = 'ltr';
+  if (/[\u0590-\u05FF]/.test(document.title)) document.title = 'Marketplace · Product Ideas';
   __uiTranslating = true;
   try {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
@@ -25616,6 +25648,10 @@ function translateChromeToEnglish() {
         if (re.test(v)) { v = v.replace(re, rep); changed = true; }
       }
       if (changed) n.nodeValue = v;
+    });
+    document.querySelectorAll('option').forEach(opt => {
+      const k = (opt.textContent || '').trim();
+      if (k && Object.prototype.hasOwnProperty.call(UI_EN, k)) opt.textContent = UI_EN[k];
     });
     // כותרות ותיאורי כפתורים (title / aria-label)
     document.querySelectorAll('[title], [aria-label]').forEach(el => {
