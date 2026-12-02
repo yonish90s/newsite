@@ -28,7 +28,8 @@
     bubble: '<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
     access: '<circle cx="12" cy="5" r="2"/><path d="M4 8h16M12 8v6l-3 6M12 14l3 6"/>',
     spark: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
-    doc: '<rect x="4" y="4" width="16" height="16" rx="3"/>'
+    doc: '<rect x="4" y="4" width="16" height="16" rx="3"/>',
+    cart: '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>'
   };
   function svg(name) {
     return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (PATHS[name] || PATHS.doc) + '</svg>';
@@ -61,8 +62,17 @@
     { id: 'home', ic: 'home', he: 'בית', en: 'Home', go: function () { call('navigateToPage', 'page-home-feed'); } },
     { id: 'msg', ic: 'msg', he: 'הודעות', en: 'Messages', go: function () { call('openMessages'); } },
     { id: 'saved', ic: 'saved', he: 'שמורים', en: 'Saved', go: function () { call('openFavoritesPage'); } },
-    { id: 'sub', ic: 'gem', he: 'מנוי', en: 'Subscription', go: function () { call('subPageOpen'); } }
+    { id: 'sub', ic: 'gem', he: 'מנוי', en: 'Subscription', go: function () { call('subPageOpen'); } },
+    { id: 'cart', ic: 'cart', he: 'עגלה', en: 'Cart', go: function () { call('cartOpen'); } }
   ];
+
+  /* שמות העמודים בעברית (בתפריט הכל בעברית) */
+  var PAGE_HE = {
+    'Following': 'במעקב', 'Deals': 'עסקאות', 'Personal': 'אישי', 'Inventory & Store': 'מלאי וחנות',
+    'Factories & 3D': 'מפעלים ותלת-מימד', 'Distributors & Couriers': 'מפיצים ושליחים', 'Community': 'קהילה',
+    'Insights': 'נתונים', 'Publish': 'פרסום', 'Create': 'יצירה', 'Market': 'שוק', 'Saved': 'שמורים',
+    'Forum': 'פורום', 'News': 'חדשות', 'Comics': 'קומיקס', 'Photos': 'תמונות', 'Products': 'מוצרים'
+  };
 
   /* ממלא את התפריט בכל עמודי האתר, לפי כפתורי הניווט הקיימים (נלחצים דרך הכפתור המקורי) */
   function fillPages(nav) {
@@ -92,7 +102,7 @@
       btn.className = 'bwl-row bwl-page';
       btn.setAttribute('data-pg', String(i));
       var ic = document.createElement('span'); ic.className = 'bwl-ic'; ic.innerHTML = svg(iconFor(p.label));
-      var tx = document.createElement('span'); tx.textContent = p.label;
+      var tx = document.createElement('span'); tx.textContent = PAGE_HE[p.label] || p.label;
       btn.appendChild(ic); btn.appendChild(tx);
       box.appendChild(btn);
     });
@@ -100,7 +110,7 @@
 
   function build() {
     if (document.getElementById('bw-lnav') || !document.body) return;
-    var en = isEn();
+    var en = false; /* התפריט תמיד בעברית */
     var nav = document.createElement('nav');
     nav.id = 'bw-lnav';
     nav.setAttribute('aria-label', en ? 'Main menu' : 'תפריט ראשי');
