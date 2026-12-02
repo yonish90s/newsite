@@ -183,10 +183,12 @@
     f.setAttribute('onsubmit', '');
     /* מקלידים כאן - מיד נפתחת תוצאות החיפוש (החיפוש המקורי מופעל עם אותו טקסט) */
     if (inp) inp.addEventListener('input', function () {
+      var v = inp.value;
       var o = document.getElementById('hdr-search-q');
-      if (!o) return;
-      o.value = inp.value;
-      o.dispatchEvent(new Event('input', { bubbles: true }));
+      if (o) o.value = v;
+      var bar = document.getElementById('site-search');
+      if ((!bar || getComputedStyle(bar).display === 'none') && typeof window.openSiteSearch === 'function') window.openSiteSearch();
+      if (typeof window.siteSearchInput === 'function') window.siteSearchInput(v);
     });
     f.addEventListener('submit', function (e) {
       e.preventDefault();
