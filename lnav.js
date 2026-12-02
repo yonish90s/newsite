@@ -134,3 +134,28 @@
   new MutationObserver(place).observe(document.documentElement, { childList: true, subtree: true });
   place();
 })();
+
+/* מחשב: הפרסום המהיר דורש תמונה. בלי תמונה - הודעה, ו-Enter לא שולח לצ'אט אלא לפרסום */
+(function () {
+  if (window.__bwQuickGuard) return;
+  window.__bwQuickGuard = true;
+  function isDesk() { return window.innerWidth >= 901 && !!document.querySelector('.lv-q-row'); }
+  function filesCount() { var f = document.getElementById('lv-q-img'); return f && f.files ? f.files.length : 0; }
+  function needPhoto() {
+    if (filesCount()) return false;
+    if (typeof window.showCopyToast === 'function') window.showCopyToast('Add a photo to continue');
+    return true;
+  }
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!f || !f.classList || !f.classList.contains('lv-ask') || !isDesk()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (needPhoto()) return;
+    if (typeof window.lvQuickPost === 'function') window.lvQuickPost();
+  }, true);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.lv-q-send');
+    if (!b || !isDesk()) return;
+    if (needPhoto()) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+})();
