@@ -125,6 +125,10 @@
   if (window.__bwHSearch) return;
   window.__bwHSearch = true;
   function place() {
+    /* תיבת הפרסום המהיר (lv-hero) מוצגת רק בדף הבית, שבו מופיעה שורת הסינונים */
+    var hero = document.querySelector('.lv-hero');
+    var homeBar = document.querySelector('.home-ctrl-bar');
+    document.documentElement.classList.toggle('bwl-nohero', !!hero && !homeBar);
     if (window.innerWidth < 901) return;
     var bar = document.querySelector('.home-ctrl-bar');
     if (!bar || bar.previousElementSibling && bar.previousElementSibling.classList.contains('bwl-hsearch')) return;
