@@ -15250,17 +15250,25 @@ const XR_IC = {
 };
 const xrSvg = (k, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 1.9}" stroke-linecap="round" stroke-linejoin="round">${XR_IC[k] || ''}</svg>`;
 function xrState() {
-  const def = { open: false, shut: { agents: true, tools: true, assets: true, inspire: true, more: true } };
+  const def = { open: true, shut: { agents: false, tools: false, assets: false, inspire: false, more: false } };
   try {
-    const s = JSON.parse(localStorage.getItem('xr_state_v2') || 'null');
+    const s = JSON.parse(localStorage.getItem('xr_state_v3') || 'null');
     if (s && typeof s === 'object') return Object.assign(def, s, { shut: Object.assign({}, def.shut, s.shut || {}) });
   } catch (e) {}
   return def;
 }
-function xrSave(st) { try { localStorage.setItem('xr_state_v2', JSON.stringify(st)); } catch (e) {} }
+function xrSave(st) { try { localStorage.setItem('xr_state_v3', JSON.stringify(st)); } catch (e) {} }
+function xrSyncBody(open) {
+  try {
+    if (!document.body) return;
+    document.body.classList.add('buf-rail-on');
+    document.body.classList.toggle('buf-rail-collapsed', !open);
+  } catch (e) {}
+}
 function xrToggle(force) {
   const st = xrState(); st.open = force !== undefined ? !!force : !st.open; xrSave(st);
   const el = document.getElementById('side-rail'); if (el) el.classList.toggle('xr-open', st.open);
+  xrSyncBody(st.open);
 }
 function xrSec(id, ev) {
   const st = xrState(); st.shut = st.shut || {}; st.shut[id] = !st.shut[id]; xrSave(st);
@@ -15278,77 +15286,75 @@ const RAIL_FULL = false;
 function sideRailHTML() {
   const u = auth.currentUser;
   const reg = u && !u.isAnonymous;
-  const st = xrState(), shut = st.shut || {};
+  const st = xrState();
+  xrSyncBody(st.open);
+  const isEn = typeof getUiLang === 'function' ? getUiLang() === 'en' : true;
+  const L = (en, he) => isEn ? en : he;
   const admin = typeof isAdmin === 'function' && isAdmin();
   const prof = reg && typeof liveChatUserName === 'function' ? liveChatUserName() : '';
   const me = reg ? `openUserPage('${artEsc(u.uid)}')` : 'openLiveChatLogin()';
   const go = js => `xrGo(&quot;${String(js).replace(/"/g, '&quot;')}&quot;)`;
-  const badge = b => b ? `<em class="xr-badge${b.c ? ' ' + b.c : ''}">${b.t}</em>` : '';
-  // מצב צר
+  // מצב צר (אייקונים בלבד)
   const nb = (rail, ic, label, js, cls) => `<button type="button" class="xr-nb${cls ? ' ' + cls : ''}" ${rail ? `data-rail="${rail}"` : ''} onclick="srailTap(this); ${js}" title="${label}" aria-label="${label}">${xrSvg(ic, 2)}<span>${label}</span></button>`;
   const narrow = `<div class="xr-narrow">
-      <button type="button" class="xr-tg" onclick="xrToggle()" title="פתיחת התפריט" aria-label="פתיחת התפריט">${xrSvg('toggle', 1.8)}</button>
-      ${nb('home', 'home', 'בית', 'goToHomePage()')}
-      ${nb('', 'create', 'יצירה', 'mkPubOpen()', 'xr-create')}
-      ${nb('mgmt', 'shop', 'מלאי וחנות', "mgmtOpen('store')")}
-      ${nb('fab', 'tools', '3D ומפעלים', "fabOpen('hub')")}
-      ${nb('dist', 'friends', 'מפיצים ושליחים', "mgmtOpen('distributors')")}
-      ${RAIL_FULL ? `
-      ${nb('', 'explore', 'גלו', "mktGo('all')")}
-      ${nb('lib', 'library', 'ספרייה', 'libOpen()')}
-      ${nb('', 'chat', 'צ׳אט', 'openMessages()')}
-      ${nb('', 'deals', 'עסקאות', 'dlsOpen()')}
-      ${nb('', 'shop', 'חנות', 'shopPageOpen()')}
+      <button type="button" class="xr-new-ic" onclick="mkPubOpen()" title="${L('New Post', 'פרסום חדש')}" aria-label="${L('New Post', 'פרסום חדש')}">+</button>
+      ${nb('home', 'home', L('Home', 'בית'), 'goToHomePage()')}
+      ${nb('ai', 'agent', L('Create', 'יצירה'), "if(typeof window._siteAiToggle==='function')window._siteAiToggle(true)")}
+      ${nb('pub', 'create', L('Publish', 'פרסום'), 'mkPubOpen()')}
+      ${nb('chat', 'chat', L('Community', 'קהילה'), 'openMessages()')}
+      ${nb('mgmt', 'stats', L('Insights', 'תובנות'), "mgmtOpen('store')")}
       <i class="xr-sep"></i>
-      ${nb('', 'agent', 'עוזרים', "xrJump('agents')")}
-      ${nb('', 'tools', 'השוק', "xrJump('tools')")}
-      ${nb('', 'assets', 'שלי', "xrJump('assets')")}
-      ${nb('', 'inspire', 'קהילה', "xrJump('inspire')")}
-      <i class="xr-sep"></i>
-      ${nb('', 'pinned', 'עוד', "xrJump('more')")}
-      ` : ''}
-      ${admin ? nb('stats', 'stats', 'נתונים', "adminOpenTab('stats')") : ''}
+      ${nb('fab', 'tools', L('3D', '3D'), "fabOpen('hub')")}
+      ${nb('dist', 'friends', L('Couriers', 'שליחים'), "mgmtOpen('distributors')")}
       <span class="xr-fill"></span>
-      ${nb('', 'upgrade', 'שדרוג', "navigateToPage('page-subscription-main')", 'xr-up')}
-      ${nb('', 'discord', 'דיסקורד', 'libDiscord()')}
-      ${reg ? '' : nb('', 'signup', 'הרשמה', 'openLiveChatLogin()', 'xr-signup')}
-      <button type="button" class="xr-nb xr-me srail-me" onclick="srailTap(this); ${me}" aria-label="${reg ? 'הפרופיל שלי' : 'התחברות'}">${reg ? `<span class="au-av xr-av" data-av-uid="${escHtml(u.uid)}">${escHtml(String(prof || '?').trim().charAt(0) || '?')}</span>` : xrSvg('user', 2)}<span>${reg ? 'פרופיל' : 'התחברות'}</span></button>
+      <button type="button" class="xr-tg" onclick="xrToggle(true)" title="${L('Expand sidebar', 'הרחבת התפריט')}" aria-label="${L('Expand sidebar', 'הרחבת התפריט')}">${xrSvg('toggle', 1.8)}</button>
     </div>`;
-  // מצב רחב
-  const grp = (id, title, body) => `<div class="xr-grp${shut[id] ? ' shut' : ''}" data-g="${id}"><button type="button" class="xr-gh" onclick="xrSec('${id}')"><svg class="xr-car" viewBox="0 0 10 10"><path d="M2 3.5h6L5 7z" fill="currentColor"/></svg>${title}</button><div class="xr-gb">${body}</div></div>`;
-  const card = (ic, t, js) => `<button type="button" class="xr-card" onclick="${go(js)}"><span class="xr-ci">${xrSvg(ic)}</span><b>${t}</b></button>`;
-  const tile = (ic, t, js, b) => `<button type="button" class="xr-tile" onclick="${go(js)}">${xrSvg(ic)}<b>${t}</b>${badge(b)}</button>`;
-  const row = (ic, t, js, b) => `<button type="button" class="xr-row" onclick="${go(js)}">${xrSvg(ic, 1.6)}<span>${t}</span>${badge(b)}</button>`;
-  const wide = `<div class="xr-wide">
-      <div class="xr-top">
-        <button type="button" class="xr-brand" onclick="${go('goToHomePage()')}"><img src="./logo.png?v=2" alt=""><b>רעיונות למוצרים</b></button>
-        <button type="button" class="xr-tg" onclick="xrToggle(false)" title="סגירת התפריט" aria-label="סגירת התפריט">${xrSvg('toggle', 1.8)}</button>
+  // מצב רחב בסגנון Buffer
+  const navRow = (rail, ic, label, js, cnt) => `<button type="button" class="buf-row" ${rail ? `data-rail="${rail}"` : ''} onclick="srailTap(this); ${go(js)}"><span class="buf-ic">${xrSvg(ic, 1.85)}</span><span class="buf-lbl">${label}</span>${cnt !== undefined ? `<em class="buf-cnt">${cnt}</em>` : ''}</button>`;
+  const chRow = (bg, ic, label, js, cnt) => `<button type="button" class="buf-ch" onclick="${go(js)}"><span class="buf-ch-ic" style="background:${bg}">${ic}</span><span class="buf-lbl">${label}</span>${cnt !== undefined ? `<em class="buf-cnt">${cnt}</em>` : ''}</button>`;
+  const totalItems = typeof mktAll === 'function' ? mktAll().length : 0;
+  const wide = `<div class="xr-wide buf-wide">
+      <div class="buf-head">
+        <button type="button" class="buf-brand" onclick="${go('goToHomePage()')}"><img src="./logo.png?v=2" alt=""><b>Black1White00</b></button>
+        <button type="button" class="buf-hd-ic" onclick="${go('subPageOpen()')}" title="${L('Upgrade', 'שדרוג')}">${xrSvg('upgrade', 1.8)}</button>
       </div>
-      <div class="xr-scroll">
-        <button type="button" class="xr-row xr-home" data-rail="home" onclick="${go('goToHomePage()')}">${xrSvg('home', 1.6).replace('fill="currentColor"', 'fill="none"')}<span>בית</span></button>
-        ${grp('agents', 'עוזרים', `<div class="xr-cards">${card('agent', 'צ׳אט קניות', 'buyToggle(true)')}${reg ? card('wheel', 'הגלגל שלי', 'uwOpen()') : card('user', 'התחברות', 'openLiveChatLogin()')}</div>`)}
-        ${grp('fab', 'עסקים ומפעלים', `<div class="xr-list">
-          ${row('shop', 'מלאי וחנות', "mgmtOpen('store')")}
-          ${row('tools', 'מפעלים ומדפסות 3D', "fabOpen('hub')", { t: 'חדש' })}
-          ${row('friends', 'מפיצים ושליחים', "mgmtOpen('distributors')")}
-          ${row('friends', 'חיבורים ושיתופים', "fabOpen('connections')")}
-          ${row('pinned', 'לוח שעות ותורים', "fabOpen('schedule')")}</div>`)}
-        ${grp('tools', 'השוק', `<div class="xr-tiles">
-          ${tile('used', 'יד 2', "mktGo('used')")}${tile('rent', 'השכרה', "mktGo('rent')")}
-          ${tile('store', 'אחסון', "mktGo('store')", { t: 'חדש' })}${tile('proj', 'פרויקטים', "mktGo('proj')")}
-          ${tile('biz', 'עסקים', "mktGo('biz')")}${tile('news', 'חדשות', "navigateToPage('page-news-main')")}</div>`)}
-        ${grp('assets', 'שלי', `<div class="xr-list">
-          ${row('tools', 'מאחורי הקלעים · מלאי וחנות', "mgmtOpen('store')", { t: 'מלאי' })}
-          ${row('fb', 'שירות לקוחות והחזרים', "supportOpen('ticket')")}
-          ${row('news', 'הפיד שלי', 'mktFeedOpen()')}${row('cart', 'העגלה שלי', 'cartOpen()')}${row('wallet', 'הקניות שלי', 'myShopOpen(\'hist\')')}${row('saved', 'הרשימה שלי', 'myShopOpen(\'list\')')}${row('chat', 'הודעות', 'openMessages()')}
-          ${reg ? row('wallet', 'הארנק', 'walletOpen()') + row('char', 'הדמות שלי', 'chOpen()') + row('phone', 'אימות טלפון', 'phoneVerifyOpen()', u.phoneNumber ? null : { t: 'SMS', c: 'soft' }) : ''}</div>`)}
-        ${grp('inspire', 'קהילה', `<div class="xr-list">
-          ${row('photos', 'תמונות גולשים', "homeGo('photos')")}${row('comics', 'קומיקס', "homeGo('comics')")}${row('forums', 'פורומים', "homeGo('forums')")}
-          ${row('friends', 'חברים', "homeGo('friends')")}${row('offers', 'הצעות', "homeGo('offers')")}</div>`)}
-        ${grp('more', 'עוד', `<div class="xr-list">
-          ${row('news', 'תקנון האתר', 'termsOpen()')}
-          ${window.matchMedia && window.matchMedia('(display-mode: standalone)').matches ? '' : row('phone', 'התקנת האפליקציה', 'appInstall()', { t: 'חדש' })}${row('invest', 'תמכו / השקיעו בנו', "investOpen('invest')", { t: '10%' })}${row('fb', 'שליחת ביקורת', 'feedbackOpen()')}
-          ${admin ? row('stats', 'נתוני האתר', "adminOpenTab('stats')") : ''}</div>`)}
+      <button type="button" class="buf-new-btn" onclick="mkPubOpen()"><span>+</span><span>${L('New', 'חדש')}</span></button>
+      <div class="buf-scroll">
+        <nav class="buf-nav">
+          ${navRow('home', 'home', L('Home', 'בית'), 'goToHomePage()')}
+          ${navRow('ai', 'agent', L('Create', 'יצירה עם AI'), "if(typeof window._siteAiToggle==='function')window._siteAiToggle(true)")}
+          ${navRow('pub', 'pinned', L('Publish', 'פרסום'), 'mkPubOpen()', totalItems)}
+          ${navRow('chat', 'chat', L('Community', 'הודעות וקהילה'), 'openMessages()')}
+          ${navRow('mgmt', 'stats', L('Insights', 'מלאי ותובנות'), "mgmtOpen('store')")}
+        </nav>
+        <div class="buf-sec-h">
+          <span>${L('Channels', 'ערוצים')}</span>
+          <div class="buf-sec-acts">
+            <button type="button" onclick="${go("fabOpen('hub')")}" title="${L('3D & Factories', 'מפעלים ו-3D')}">⚙</button>
+            <button type="button" onclick="mkPubOpen()" title="${L('Add', 'הוספה')}">+</button>
+          </div>
+        </div>
+        <div class="buf-chs">
+          ${chRow('#1d4ed8', '🏭', L('3D & Factories', 'מפעלים ו-3D'), "fabOpen('hub')", '')}
+          ${chRow('#7c3aed', '🛍️', L('Inventory & Store', 'מלאי וחנות'), "mgmtOpen('store')", '')}
+          ${chRow('#0f766e', '🚚', L('Distributors', 'מפיצים ושליחים'), "mgmtOpen('distributors')", '')}
+          ${chRow('#be185d', '🤝', L('Deals', 'עסקאות'), "mtTab('deals')", '')}
+          ${admin ? chRow('#b45309', '🛡️', L('Admin Stats', 'נתוני האתר'), "adminOpenTab('stats')", '') : ''}
+        </div>
+        <div class="buf-more-lbl">${L('Quick shortcuts', 'קיצורי דרך')}</div>
+        <div class="buf-quick-icons">
+          <button type="button" onclick="${go('openOther2RoomPage()')}" title="3D Room">🧊</button>
+          <button type="button" onclick="${go('subPageOpen()')}" title="PRO">💎</button>
+          <button type="button" onclick="${go('openSiteSearch()')}" title="Search">🔍</button>
+          <button type="button" onclick="${go('openSiteSettingsModal()')}" title="Settings">⚙️</button>
+        </div>
+      </div>
+      <div class="buf-foot">
+        <button type="button" class="buf-user" onclick="${go(me)}">
+          <span class="buf-uav">${reg ? `<span class="au-av xr-av" data-av-uid="${escHtml(u.uid)}">${escHtml(String(prof || 'U').trim().charAt(0) || 'U')}</span>` : '👤'}</span>
+          <span class="buf-uinfo"><b>${escHtml(reg ? (prof || L('My Organization', 'החשבון שלי')) : L('My Organization', 'אורח'))}</b><small>${L('Free Plan', 'תוכנית חינמית')}</small></span>
+        </button>
+        <button type="button" class="buf-collapse" onclick="xrToggle(false)" title="${L('Collapse sidebar', 'כיווץ התפריט')}" aria-label="${L('Collapse sidebar', 'כיווץ התפריט')}">${xrSvg('toggle', 1.8)}</button>
       </div>
     </div>`;
   return narrow + wide;
@@ -24904,7 +24910,12 @@ window.selectLanguage = selectLanguage;
 // תרגום ממשק לאנגלית (רק סרגל עליון + סרגלי צד — לא תוכן משתמשים)
 // ==========================================
 function getUiLang() {
-  try { return localStorage.getItem('user_language') || 'he'; } catch (e) { return 'he'; }
+  try {
+    const chosen = localStorage.getItem('user_language_chosen');
+    const saved = localStorage.getItem('user_language');
+    if (chosen === '1' && saved === 'he') return 'he';
+    return 'en';
+  } catch (e) { return 'en'; }
 }
 
 // מילון: מחרוזת עברית מדויקת -> אנגלית. רק מחרוזות שמופיעות כאן מתורגמות,
@@ -25434,6 +25445,8 @@ const UI_SKIP_SEL = 'script, style';
 function translateChromeToEnglish() {
   if (getUiLang() !== 'en') return;
   document.documentElement.setAttribute('data-lang', 'en');
+  document.documentElement.lang = 'en';
+  document.documentElement.dir = 'ltr';
   __uiTranslating = true;
   try {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
@@ -29291,42 +29304,15 @@ Object.assign(window, { pd2MoreOpen, pd2MoreDo });
 window.pd2ActionsHTML = pd2ActionsHTML;
 
 
-// ============================================================
-// שפה לפי מדינה: מי שגולש מחוץ לישראל (גם דרך VPN) — האתר מוצג באנגלית
-// רק אם הגולש לא בחר שפה בעצמו. בחירה ידנית תמיד גוברת.
-// ============================================================
+// ברירת מחדל גלובלית: האתר באנגלית לכולם (אלא אם הגולש בחר עברית ידנית)
 (function autoLanguageByCountry() {
-  let chosen = null, auto = null;
-  try { chosen = localStorage.getItem('user_language_chosen'); auto = localStorage.getItem('user_language_auto'); } catch (e) { return; }
-  if (chosen === '1') return;
-  const apply = (country) => {
-    if (!country) return;
-    const cur = getUiLang();
-    if (country !== 'IL' && cur !== 'en') {
-      try { localStorage.setItem('user_language', 'en'); localStorage.setItem('user_language_auto', '1'); } catch (e) {}
-      try { if (typeof renderPage === 'function') renderPage(); } catch (e) {}
-      translateChromeToEnglish();
-    } else if (country === 'IL' && auto === '1' && cur === 'en') {
-      // חזר לישראל (בלי VPN) ולא בחר אנגלית בעצמו — חוזרים לעברית
-      try { localStorage.setItem('user_language', 'he'); localStorage.removeItem('user_language_auto'); } catch (e) {}
-      try { location.reload(); } catch (e) {}
-    }
-  };
-  // תוצאה שמורה ל-10 דקות — כדי לא לשאול בכל טעינה אבל לזהות מעבר מדינה/VPN מהר
   try {
-    const c = JSON.parse(localStorage.getItem('geo_country') || 'null');
-    if (c && c.cc && Date.now() - c.t < 600e3) { apply(c.cc); return; }
+    if (localStorage.getItem('user_language_chosen') === '1' && localStorage.getItem('user_language') === 'he') return;
+    localStorage.setItem('user_language', 'en');
+    document.documentElement.lang = 'en';
+    document.documentElement.dir = 'ltr';
+    if (typeof translateChromeToEnglish === 'function') translateChromeToEnglish();
   } catch (e) {}
-  const save = (cc) => { try { localStorage.setItem('geo_country', JSON.stringify({ cc, t: Date.now() })); } catch (e) {} apply(cc); };
-  const withTimeout = (url, ms) => Promise.race([fetch(url, { cache: 'no-store' }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
-  const fallbackGeo = () => withTimeout('https://api.country.is/', 3500)
-    .then(r => r.json()).then(d => { if (d && d.country) save(String(d.country).toUpperCase()); else throw new Error('no country'); })
-    .catch(() => withTimeout('https://ipapi.co/country/', 3500).then(r => r.text())
-      .then(t => { const cc = String(t || '').trim().toUpperCase(); if (/^[A-Z]{2}$/.test(cc)) save(cc); }).catch(() => {}));
-  withTimeout('/api/geo', 2000)
-    .then(r => r.ok ? r.json() : Promise.reject())
-    .then(d => { const cc = String((d && d.country) || '').trim().toUpperCase(); if (/^[A-Z]{2}$/.test(cc)) save(cc); else return fallbackGeo(); })
-    .catch(() => fallbackGeo());
 })();
 
 
