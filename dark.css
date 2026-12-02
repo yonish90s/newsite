@@ -5148,6 +5148,9 @@ html.theme-dark .buf-pthumb { background: #262626 !important; }
 html.theme-dark .buf-pedit { border: 1px solid rgba(255, 255, 255, 0.1) !important; background: #262626 !important; }
 html.theme-dark .buf-sum-card { background: #262626 !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; }
 html.theme-dark .buf-kpi { background: #262626 !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; }
+@media (min-width: 901px) {
+html.theme-dark body header.apple-nav { background: #262626 !important; background-color: #262626 !important; border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important; }
+}
 /* inline */
 html.theme-dark [style*="color:#333333"] { color: #ffffff !important; }
 html.theme-dark [style*="color:#111111"] { color: #ffffff !important; }
