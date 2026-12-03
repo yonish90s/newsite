@@ -36370,7 +36370,7 @@ function rentCatOf(id) { return RENT_CATS.find(c => c.id === id) || RENT_CATS[RE
 // הנחה של 20% על כל המוצרים באתר — המחיר המקורי מוצג עם קו, והמחיר אחרי ההנחה הוא מה שמשלמים
 const MKT_DISC = 0.2;
 function mktDiscP(p) { return Math.round(Number(p) * (1 - MKT_DISC) * 100) / 100; }
-function mktWasHTML(p) { return Number(p) > 0 ? `<s class="mk-was">₪${Number(p).toLocaleString('he-IL', { maximumFractionDigits: 2 })}</s>` : ''; }
+function mktWasHTML() { return ''; }
 function rentPriceShort(r) {
   if (r.offer === 'החלפה' && !r.price) return 'להחלפה';
   if (r.kind === 'used' && !(Number(r.price) > 0) && !r.priceTxt) return mktIsProj(r) ? '' : 'ללא מחיר';
@@ -36930,7 +36930,7 @@ function twPostHTML(r) {
   const sec = mktSecOf(r), biz = sec === 'biz';
   const discPct = Math.round((typeof MKT_DISC === 'number' ? MKT_DISC : 0.2) * 100);
   const priceNum = Number(r.price) > 0 ? mktDiscP(r.price) : 0;
-  const price = priceNum > 0 ? `<small class="mk-sg-price">${priceNum.toLocaleString('he-IL', { maximumFractionDigits: 2 })}&nbsp;₪${mktWasHTML(r.price)}<span class="mk-disc-tag">-${discPct}%</span></small>` : '';
+  const price = priceNum > 0 ? `<small class="mk-sg-price">${priceNum.toLocaleString('he-IL', { maximumFractionDigits: 2 })}&nbsp;₪</small>` : '';
   const src = r.img || (r.images || [])[0] || '';
   // כמה תמונות: מזפזפים בהחלקה (scroll-snap), עם נקודות וחצים קטנים; לחיצה רגילה עדיין פותחת את המודעה
   const imgs = [...new Set([r.img, ...(r.images || [])].filter(x => typeof x === 'string' && x))].slice(0, 10);
