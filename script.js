@@ -15387,6 +15387,7 @@ function bufAcctPopToggle(e) {
     </div>
     <div class="buf-ap-sep"></div>
     <div class="buf-ap-grp">
+      <button type="button" onclick="bufAcctPopClose(); if(typeof toggleSiteTheme==='function')toggleSiteTheme();"><span class="buf-ap-ic">🌓</span><span class="buf-ap-tx">${L('Dark / Light Mode', 'מצב כהה / בהיר')}</span><em class="buf-ap-pill ${document.documentElement.classList.contains('theme-dark') ? 'on' : 'off'}">${document.documentElement.classList.contains('theme-dark') ? L('Dark', 'כהה') : L('Light', 'בהיר')}</em></button>
       <button type="button" onclick="bufAcctPopClose(); if(typeof openSiteSettingsModal==='function')openSiteSettingsModal()"><span class="buf-ap-ic">⚙️</span><span class="buf-ap-tx">${L('Settings', 'הגדרות')}</span><i class="buf-ap-dot"></i></button>
       <button type="button" onclick="bufAcctPopClose(); if(typeof subPageOpen==='function')subPageOpen()"><span class="buf-ap-ic">💲</span><span class="buf-ap-tx">${L('Plans and Billing', 'תוכניות וחיוב')}</span></button>
       <button type="button" onclick="bufAcctPopClose(); if(typeof supportOpen==='function')supportOpen('ticket')"><span class="buf-ap-ic">✖</span><span class="buf-ap-tx">${L('Request cancellation', 'בקשת ביטול מנוי')}</span></button>
@@ -28993,14 +28994,14 @@ function toggleSiteTheme() {
 }
 // מצב תצוגה: בהיר / כהה / לפי המכשיר (מתעדכן לבד כשהמכשיר עובר בין בהיר לכהה)
 function setSiteTheme(mode) {
-  if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'dark';
+  if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'light';
   window.__deskThemeManual = true;
   document.documentElement.dataset.themeMode = mode;
   try { localStorage.setItem('site_theme', mode); } catch (e) {}
   applySiteTheme();
 }
 function applySiteTheme() {
-  let mode = document.documentElement.dataset.themeMode || 'dark';
+  let mode = document.documentElement.dataset.themeMode || 'light';
   const dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   const dc = document.getElementById('dark-css'); if (dc) { if (!dc.getAttribute('href')) dc.href = dc.dataset.href; dc.media = dark ? 'all' : 'not all'; }
   document.documentElement.classList.toggle('theme-dark', dark);
