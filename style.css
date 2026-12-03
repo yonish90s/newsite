@@ -34485,3 +34485,47 @@ html body:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_
   .rent-page .mk-sg .mk-sg-tt { font-size: 15px !important; line-height: 1.35 !important; }
   .rent-page .mk-sg .mk-sg-price { font-size: 15.5px !important; font-weight: 700 !important; }
 }
+
+/* Desktop Etsy-style outline pill filter & sort buttons (mobile untouched) */
+@media (min-width: 901px) {
+  .home-ctrl-bar { gap: 12px !important; flex-wrap: wrap !important; align-items: center !important; }
+  .home-ctrl-bar .hctrl-grp { gap: 10px !important; display: flex !important; flex-wrap: wrap !important; align-items: center !important; }
+  .home-ctrl-bar button {
+    height: 38px !important;
+    padding: 0 18px !important;
+    border-radius: 999px !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.24) !important;
+    background: transparent !important;
+    color: #f3f4f6 !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    cursor: pointer !important;
+    transition: background .15s, border-color .15s, transform .12s !important;
+  }
+  .home-ctrl-bar button:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.5) !important;
+  }
+  .home-ctrl-bar button.on {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border-color: #ffffff !important;
+  }
+  html:not(.theme-dark) .home-ctrl-bar button {
+    border-color: #222222 !important;
+    color: #222222 !important;
+    background: #ffffff !important;
+  }
+  html:not(.theme-dark) .home-ctrl-bar button:hover {
+    background: #f3f4f6 !important;
+  }
+  html:not(.theme-dark) .home-ctrl-bar button.on {
+    background: #222222 !important;
+    color: #ffffff !important;
+    border-color: #222222 !important;
+  }
+}
