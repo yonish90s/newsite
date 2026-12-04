@@ -35095,3 +35095,122 @@ html body:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_
     box-sizing: border-box !important;
   }
 }
+
+
+/* מובייל: חלון חיפוש מסודר ונקי בסגנון TradingView (שדה כהה, כפתור סגירה עגול, שורות מלאות עם מפריד עדין) */
+@media (max-width: 900px) {
+  html body #site-search.ss-bar {
+    background: #0d0e11 !important;
+    border-bottom: 0 !important;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    box-shadow: none !important;
+  }
+  html body #site-search.ss-bar .ss-back {
+    display: none !important;
+  }
+  html body #site-search.ss-bar .ss-field {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    height: 42px !important;
+    border-radius: 999px !important;
+    background: #22242a !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding: 0 14px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    box-shadow: none !important;
+  }
+  html body #site-search.ss-bar .ss-mag {
+    color: #8b8f99 !important;
+    width: 18px !important;
+    height: 18px !important;
+    flex: none !important;
+  }
+  html body #site-search.ss-bar #site-search-input {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    outline: none !important;
+    color: #ffffff !important;
+    caret-color: #ffffff !important;
+    font-size: 15px !important;
+  }
+  html body #site-search.ss-bar #site-search-input::placeholder {
+    color: #8b8f99 !important;
+    opacity: 1 !important;
+  }
+  html body #site-search.ss-bar .ss-fbtn {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    border-radius: 50% !important;
+    background: #1c1d22 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: none !important;
+  }
+  html body #site-search.ss-bar .ss-cancel {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    border-radius: 50% !important;
+    background: #1c1d22 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: transparent !important;
+    font-size: 0 !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: none !important;
+    position: relative !important;
+  }
+  html body #site-search.ss-bar .ss-cancel::after {
+    content: "✕";
+    font-size: 15px;
+    line-height: 1;
+    color: #ffffff;
+  }
+  html body #site-search-results.ss-results {
+    background: #0d0e11 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    top: calc(env(safe-area-inset-top, 0px) + 62px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 6px 0 28px !important;
+  }
+  html body #site-search-results.ss-results :is(.ssx-sec-h, .ss-sec-h, .ssx-title) {
+    padding: 10px 16px 6px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    color: #8b8f99 !important;
+  }
+  html body #site-search-results.ss-results :is(.ssx-row, .ss-item, .ss-cmd-row) {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+    border-radius: 0 !important;
+    padding: 12px 16px !important;
+    margin: 0 !important;
+    color: #ffffff !important;
+  }
+  html body #site-search-results.ss-results :is(.ssx-sub, .ss-sub, small) {
+    color: #8b8f99 !important;
+  }
+}
