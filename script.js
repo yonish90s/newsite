@@ -36060,9 +36060,17 @@ function mkPubKind(k) {
 function mkPubImgs() {
   const box = document.getElementById('mkpub-imgs'); if (!box) return;
   box.hidden = !mkPub.images.length;
-  box.innerHTML = mkPub.images.map((u, i) => `<span class="mkpub-th"><img src="${escHtml(u)}" alt=""><button type="button" onclick="mkPubDel(${i})" aria-label="הסרת התמונה">×</button></span>`).join('');
+  box.innerHTML = mkPub.images.map((u, i) => `<span class="mkpub-th"><img src="${escHtml(u)}" alt="" onclick="mkPubEditBg(${i})" title="עריכת רקע שחור"><button type="button" class="mkpub-bg-btn" onclick="event.stopPropagation();mkPubEditBg(${i})" title="הפיכת רקע לשחור" aria-label="רקע שחור">◐</button><button type="button" class="mkpub-del-btn" onclick="event.stopPropagation();mkPubDel(${i})" aria-label="הסרת התמונה">×</button></span>`).join('');
 }
 function mkPubDel(i) { mkPub.images.splice(i, 1); mkPubImgs(); }
+function mkPubEditBg(i) {
+  const src = mkPub.images[i];
+  if (!src) return;
+  openBlackBgEditor(src, (_blob, dataUrl) => {
+    if (dataUrl) { mkPub.images[i] = dataUrl; mkPubImgs(); }
+  });
+}
+window.mkPubEditBg = mkPubEditBg;
 function _gifEncodeLzw(pixels) {
   const minBits = 8, clear = 256, eoi = 257, out = [];
   let buf = 0, cnt = 0;
@@ -36207,19 +36215,175 @@ function lvQuickRender() {
     const im = document.createElement('img');
     im.src = u;
     im.alt = '';
-    im.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+    im.title = 'לחצו לעריכת רקע שחור';
+    im.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;cursor:pointer;';
+    im.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); lvQuickEdit(idx); };
+    const bgBtn = document.createElement('button');
+    bgBtn.type = 'button';
+    bgBtn.className = 'lv-q-bg-btn';
+    bgBtn.textContent = '◐';
+    bgBtn.title = 'עריכת רקע שחור';
+    bgBtn.setAttribute('aria-label', 'רקע שחור');
+    bgBtn.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); lvQuickEdit(idx); };
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'lv-q-del';
     del.textContent = '×';
     del.setAttribute('aria-label', 'הסרת תמונה');
-    del.style.cssText = 'position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.78);color:#fff;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;';
+    del.style.cssText = 'position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.78);color:#fff;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;';
     del.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); lvQuickDel(idx); };
     wrap.appendChild(im);
+    wrap.appendChild(bgBtn);
     wrap.appendChild(del);
     box.appendChild(wrap);
   });
 }
+function openBlackBgEditor(src, onSave) {
+  document.getElementById('img-bg-editor')?.remove();
+  const modal = document.createElement('div');
+  modal.id = 'img-bg-editor';
+  modal.innerHTML = `<div class="ibg-card" role="dialog" aria-modal="true" aria-label="עריכת רקע שחור">
+    <div class="ibg-head"><span>עריכת תמונה לרקע שחור</span><button type="button" class="ibg-x" aria-label="סגירה">×</button></div>
+    <div class="ibg-stage"><canvas id="ibg-cv"></canvas></div>
+    <div class="ibg-ctrl">
+      <label class="ibg-chk"><input type="checkbox" id="ibg-on" checked><span>הפוך רקע בהיר/שקוף לשחור</span></label>
+      <label class="ibg-chk"><input type="checkbox" id="ibg-outer" checked><span>רק רקע חיצוני (שמור על לבן בתוך המוצר)</span></label>
+      <div class="ibg-range-row"><span>רגישות</span><input type="range" id="ibg-th" min="140" max="252" value="228"><span id="ibg-th-v">228</span></div>
+    </div>
+    <div class="ibg-acts">
+      <button type="button" class="ibg-reset">מקור</button>
+      <button type="button" class="ibg-cancel">ביטול</button>
+      <button type="button" class="ibg-save">שמור ברקע שחור</button>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+  const close = () => modal.remove();
+  modal.onclick = e => { if (e.target === modal) close(); };
+  modal.querySelector('.ibg-x').onclick = close;
+  modal.querySelector('.ibg-cancel').onclick = close;
+
+  const cv = modal.querySelector('#ibg-cv');
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const cbOn = modal.querySelector('#ibg-on');
+  const cbOuter = modal.querySelector('#ibg-outer');
+  const rng = modal.querySelector('#ibg-th');
+  const rngV = modal.querySelector('#ibg-th-v');
+  let orig = null;
+
+  const render = () => {
+    if (!orig) return;
+    const w = cv.width, h = cv.height;
+    const out = new ImageData(new Uint8ClampedArray(orig.data), w, h);
+    const d = out.data;
+    const total = w * h;
+    for (let p = 0; p < total; p++) {
+      const i = p * 4;
+      const a = d[i + 3];
+      if (a < 255) {
+        const k = a / 255;
+        d[i] = Math.round(d[i] * k);
+        d[i + 1] = Math.round(d[i + 1] * k);
+        d[i + 2] = Math.round(d[i + 2] * k);
+        d[i + 3] = 255;
+      }
+    }
+    if (cbOn.checked) {
+      const th = Number(rng.value) || 228;
+      const isBg = p => {
+        const i = p * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        const lum = r * 0.299 + g * 0.587 + b * 0.114;
+        return lum >= th && (mx - mn) <= 44;
+      };
+      if (cbOuter.checked) {
+        const vis = new Uint8Array(total);
+        const q = new Int32Array(total);
+        let head = 0, tail = 0;
+        const push = p => { if (!vis[p] && isBg(p)) { vis[p] = 1; q[tail++] = p; } };
+        for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+        for (let y = 0; y < h; y++) { push(y * w); push(y * w + (w - 1)); }
+        while (head < tail) {
+          const p = q[head++], x = p % w, y = (p / w) | 0;
+          if (x > 0) push(p - 1);
+          if (x + 1 < w) push(p + 1);
+          if (y > 0) push(p - w);
+          if (y + 1 < h) push(p + w);
+        }
+        for (let p = 0; p < total; p++) {
+          if (vis[p]) {
+            const i = p * 4;
+            d[i] = 0; d[i + 1] = 0; d[i + 2] = 0;
+          } else {
+            const x = p % w, y = (p / w) | 0;
+            const adj = (x > 0 && vis[p - 1]) || (x + 1 < w && vis[p + 1]) || (y > 0 && vis[p - w]) || (y + 1 < h && vis[p + w]);
+            if (adj) {
+              const i = p * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+              const lum = r * 0.299 + g * 0.587 + b * 0.114;
+              if (lum >= th - 30) {
+                d[i] = Math.round(r * 0.25);
+                d[i + 1] = Math.round(g * 0.25);
+                d[i + 2] = Math.round(b * 0.25);
+              }
+            }
+          }
+        }
+      } else {
+        for (let p = 0; p < total; p++) {
+          if (isBg(p)) {
+            const i = p * 4;
+            d[i] = 0; d[i + 1] = 0; d[i + 2] = 0;
+          }
+        }
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  };
+
+  const img = new Image();
+  img.onload = () => {
+    const maxDim = 1400;
+    const sc = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+    cv.width = Math.max(1, Math.round((img.naturalWidth || 1) * sc));
+    cv.height = Math.max(1, Math.round((img.naturalHeight || 1) * sc));
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    orig = ctx.getImageData(0, 0, cv.width, cv.height);
+    render();
+  };
+  img.src = src;
+
+  cbOn.onchange = render;
+  cbOuter.onchange = render;
+  rng.oninput = () => { rngV.textContent = rng.value; render(); };
+  modal.querySelector('.ibg-reset').onclick = () => {
+    cbOn.checked = false;
+    render();
+  };
+  modal.querySelector('.ibg-save').onclick = () => {
+    if (!orig) { close(); return; }
+    const dataUrl = cv.toDataURL('image/jpeg', 0.92);
+    if (cv.toBlob) {
+      cv.toBlob(blob => { onSave(blob, dataUrl); close(); }, 'image/jpeg', 0.92);
+    } else {
+      onSave(null, dataUrl);
+      close();
+    }
+  };
+}
+window.openBlackBgEditor = openBlackBgEditor;
+function lvQuickEdit(idx) {
+  const f = lvQuickFiles[idx];
+  if (!f) return;
+  const u = URL.createObjectURL(f);
+  openBlackBgEditor(u, blob => {
+    try { URL.revokeObjectURL(u); } catch (e) {}
+    if (blob) {
+      const name = (f.name || 'photo').replace(/\.[^.]+$/, '') + '-black.jpg';
+      lvQuickFiles[idx] = new File([blob], name, { type: 'image/jpeg' });
+      lvQuickRender();
+    }
+  });
+}
+window.lvQuickEdit = lvQuickEdit;
 function lvQuickDel(idx) {
   lvQuickFiles.splice(idx, 1);
   lvQuickRender();
