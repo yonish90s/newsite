@@ -34995,3 +34995,74 @@ html body:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_
 html body:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .mk-vip-gate :is(h2, h3, b, p) {
   color: #ffffff !important;
 }
+
+
+/* מובייל: סידור נקי, מרווח וממורכז של עמוד המנוי (.pp-full.pp-deal) */
+@media (max-width: 900px) {
+  html body #mainContent .pp-full.pp-deal {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 8px 14px 28px !important;
+    margin: 0 !important;
+  }
+  html body #mainContent .pp-full.pp-deal .pp-desk-wrap {
+    padding: 0 !important;
+    gap: 14px !important;
+  }
+  html body #mainContent .pp-full.pp-deal .pp-deal-head {
+    text-align: center !important;
+    margin-bottom: 4px !important;
+  }
+  html body #mainContent .pp-full.pp-deal .pp-deal-head h2 {
+    font-size: 24px !important;
+    line-height: 1.2 !important;
+    margin: 0 0 6px !important;
+  }
+  html body #mainContent .pp-full.pp-deal .pp-desk-perks {
+    text-align: center !important;
+    gap: 8px !important;
+    margin: 4px 0 8px !important;
+    font-size: 13.5px !important;
+    line-height: 1.45 !important;
+  }
+  html body #mainContent .pp-full.pp-deal .pp-deal-plans {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 20px !important;
+    margin-top: 8px !important;
+  }
+  html body #mainContent .pp-full.pp-deal .pp-deal-plan {
+    border-radius: 16px !important;
+    padding: 20px 18px 16px !important;
+    margin: 0 !important;
+  }
+  html.theme-dark body #mainContent .pp-full.pp-deal .pp-deal-plan {
+    background: #111111 !important;
+    border: 1.5px solid #2a2a2a !important;
+  }
+  html.theme-dark body #mainContent .pp-full.pp-deal .pp-deal-plan.on {
+    background: rgba(139, 92, 246, 0.1) !important;
+    border-color: #8b5cf6 !important;
+  }
+  html body #mainContent .pp-full.pp-deal .pp-deal-cta {
+    margin: 14px 0 12px !important;
+    box-shadow: 0 6px 20px rgba(139, 92, 246, 0.25) !important;
+  }
+  html body #mainContent .pp-full.pp-deal .pp-deal-fine {
+    margin: 4px 0 10px !important;
+    line-height: 1.5 !important;
+    text-align: center !important;
+  }
+  html body #mainContent .pp-full.pp-deal .pp-deal-foot {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 8px 16px !important;
+    margin-top: 8px !important;
+    padding-bottom: 8px !important;
+  }
+}
