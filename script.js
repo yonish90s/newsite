@@ -33229,6 +33229,7 @@ function lvHeroHTML() {
     <p class="lv-hero-s">מצאו מוצרים, שאלו את העוזר החכם או העלו מודעה לשוק בשנייה.</p>
     <form class="lv-ask" onsubmit="event.preventDefault(); lvHeroSubmit();">
       <input id="lv-ask-in" class="lv-ask-in" type="text" placeholder="Quick post: first line is the title, then details..." autocomplete="off">
+      <div id="lv-q-thumbs" class="lv-q-thumbs" hidden></div>
       <div class="lv-q-row">
         <input id="lv-q-img" type="file" accept="image/*" multiple hidden onchange="lvQuickCount(this)">
         <button type="button" class="lv-q-photos" onclick="document.getElementById('lv-q-img').click()">Add photos</button>
@@ -36178,38 +36179,66 @@ async function mkPubPrefill(files, title, desc) {
   if (typeof mkPubAuto === 'function') mkPubAuto();
 }
 window.mkPubPrefill = mkPubPrefill;
-function lvQuickCount(inp) {
+let lvQuickFiles = [];
+function lvQuickRender() {
   const c = document.getElementById('lv-q-count');
-  const n = inp && inp.files ? Math.min(inp.files.length, 4) : 0;
+  const n = lvQuickFiles.length;
   if (c) c.textContent = n ? (n + ' / 4 photos') : '';
-  /* תצוגה מקדימה של התמונות שנבחרו - מופיעות בתיבת הפרסום המהיר */
   let box = document.getElementById('lv-q-thumbs');
   if (!box) {
     const row = document.querySelector('.lv-q-row');
     if (!row) return;
     box = document.createElement('div');
     box.id = 'lv-q-thumbs';
-    box.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:4px 0 8px;';
+    box.className = 'lv-q-thumbs';
     row.parentNode.insertBefore(box, row);
   }
   if (box._urls) box._urls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
   box._urls = [];
   box.innerHTML = '';
-  for (let i = 0; i < n; i++) {
-    const u = URL.createObjectURL(inp.files[i]);
+  box.hidden = !n;
+  box.style.cssText = n ? 'display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:6px 0 8px;' : 'display:none;';
+  lvQuickFiles.forEach((file, idx) => {
+    const u = URL.createObjectURL(file);
     box._urls.push(u);
+    const wrap = document.createElement('span');
+    wrap.className = 'lv-q-th';
+    wrap.style.cssText = 'position:relative;display:inline-block;width:72px;height:72px;border-radius:10px;overflow:hidden;border:1px solid rgba(128,128,128,.35);flex:none;';
     const im = document.createElement('img');
     im.src = u;
     im.alt = '';
-    im.style.cssText = 'width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid rgba(255,255,255,.12);';
-    box.appendChild(im);
+    im.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'lv-q-del';
+    del.textContent = '×';
+    del.setAttribute('aria-label', 'הסרת תמונה');
+    del.style.cssText = 'position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.78);color:#fff;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;';
+    del.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); lvQuickDel(idx); };
+    wrap.appendChild(im);
+    wrap.appendChild(del);
+    box.appendChild(wrap);
+  });
+}
+function lvQuickDel(idx) {
+  lvQuickFiles.splice(idx, 1);
+  lvQuickRender();
+}
+function lvQuickCount(inp) {
+  if (inp && inp.files && inp.files.length) {
+    for (const file of inp.files) {
+      if (lvQuickFiles.length >= 4) break;
+      lvQuickFiles.push(file);
+    }
+    inp.value = '';
   }
+  lvQuickRender();
 }
 function lvQuickPost() {
   const inp = document.getElementById('lv-ask-in');
   const f = document.getElementById('lv-q-img');
   const txt = (inp ? inp.value : '').trim();
-  const files = f && f.files ? f.files : [];
+  const files = lvQuickFiles.length ? lvQuickFiles.slice() : (f && f.files ? [...f.files] : []);
   if (!txt && !files.length) { if (typeof showCopyToast === 'function') showCopyToast('Write something or add photos first'); return; }
   const lines = txt.split('\n');
   const title = (lines[0] || '').slice(0, 120);
@@ -36217,10 +36246,12 @@ function lvQuickPost() {
   mkPubPrefill(files, title, desc);
   if (inp) inp.value = '';
   if (f) f.value = '';
-  lvQuickCount(f);
+  lvQuickFiles = [];
+  lvQuickRender();
 }
 window.lvQuickPost = lvQuickPost;
 window.lvQuickCount = lvQuickCount;
+window.lvQuickDel = lvQuickDel;
 function mkPubAdd() {
   const inp = document.createElement('input');
   inp.type = 'file'; inp.accept = 'image/*,video/*'; inp.multiple = true;
