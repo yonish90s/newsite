@@ -62,7 +62,7 @@
     var nav = document.createElement('nav');
     nav.id = 'bw-lnav';
     nav.setAttribute('aria-label', 'תפריט ראשי');
-    var html = '<div class="bwl-brand"><img class="bwl-logo" src="./logo.png?v=3" alt="" width="28" height="28"><span>רעיונות למוצרים</span></div>';
+    var html = '<button type="button" class="bwl-brand" data-act="home" aria-label="לדף הבית" title="דף הבית" style="cursor:pointer;background:transparent;border:0;padding:0;font:inherit;color:inherit;text-align:inherit;"><img class="bwl-logo" src="./logo.png?v=3" alt="" width="28" height="28"><span>רעיונות למוצרים</span></button>';
     ITEMS.forEach(function (i) {
       var cls = i.id === 'new' ? 'bwl-row bwl-new' : 'bwl-row';
       html += '<button type="button" class="' + cls + '" data-id="' + i.id + '"><span class="bwl-ic">' + svg(i.ic) + '</span><span>' + i.he + '</span></button>';
@@ -77,6 +77,7 @@
     nav.addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b) return;
+      if (b.dataset.act === 'home') { if (typeof window.goToHomePage === 'function') window.goToHomePage(); else call('navigateToPage', 'page-home-feed'); return; }
       if (b.dataset.act === 'lang') { var nl = langNow() === 'en' ? 'he' : 'en'; try { localStorage.setItem('user_language', nl); localStorage.setItem('user_language_chosen', '1'); } catch (err) {} location.reload(); return; }
       if (b.dataset.act === 'close') { setClosed(!document.documentElement.classList.contains('bwl-closed')); return; }
       if (b.dataset.act === 'acct') { e.stopPropagation(); call('bufAcctPopToggle'); return; }
