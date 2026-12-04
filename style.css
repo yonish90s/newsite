@@ -35066,3 +35066,32 @@ html body:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_
     padding-bottom: 8px !important;
   }
 }
+
+
+/* מובייל: התאמת כפתור "הוסף לעגלה" הירוק לגובה זהה לשאר הכפתורים בשורה */
+@media (max-width: 900px) {
+  html body #mainContent .mk-watch .mk-pills-row {
+    gap: 6px !important;
+    align-items: center !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+  }
+  html body #mainContent .mk-watch .mk-pills-row::-webkit-scrollbar {
+    display: none !important;
+  }
+  html body #mainContent .mk-watch .mk-pills-row .mk-add-cart-btn,
+  html body #mainContent .mk-watch .mk-pills-row > button,
+  html body #mainContent .mk-watch .mk-pills-row .mk-stepper {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+  }
+}
