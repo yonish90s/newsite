@@ -34780,6 +34780,10 @@ html body:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .lv-q-
     max-width: 100% !important;
     box-sizing: border-box !important;
   }
+  html body:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) #dm-compose .tg-plus,
+  html body:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) #dm-compose .tg-meet {
+    display: none !important;
+  }
 }
 
 /* דף פרטים אישי: טבלה אחידה - תווית קבועה מימין, שדה מלא משמאל; כפתור שמירה שחור-לבן */
