@@ -36686,7 +36686,7 @@ function rentThumb(r, big) {
   const c = rentCatOf(r.cat), g = r.g || ['#1f2937', '#4b5563'];
   // בכרטיסים: עותק מוקטן (720px — חד גם במסך רטינה) של תמונות הדוגמה, פי 5 פחות משקל; בעמוד המודעה המלאה
   const src = !big && /^(\.\/)?rent\/[^/]+\.jpg/.test(r.img || '') ? String(r.img).replace(/rent\//, 'rent/t/') : r.img;
-  return r.img ? `<img src="${escHtml(src)}" alt="" loading="eager" decoding="async">`
+  return r.img ? `<img src="${escHtml(src)}" alt="" loading="${big ? 'eager' : 'lazy'}" decoding="async">`
     : `<span class="rn-ph" style="background:linear-gradient(140deg,${g[0]},${g[1]})"><b>${c.ic}</b>${big ? `<i>${escHtml(c.name)}</i>` : ''}</span>`;
 }
 function rentList() {
@@ -37152,7 +37152,7 @@ function twPostHTML(r) {
   const src = r.img || (r.images || [])[0] || '';
   // כמה תמונות: מזפזפים בהחלקה (scroll-snap), עם נקודות וחצים קטנים; לחיצה רגילה עדיין פותחת את המודעה
   const imgs = [...new Set([r.img, ...(r.images || [])].filter(x => typeof x === 'string' && x))].slice(0, 10);
-  const strip = imgs.length > 1 ? `<div class="tw-strip" onscroll="twStripDots(this)">${imgs.map((s, i) => `<img src="${escHtml(s)}" alt="${escHtml(r.title)}${i ? ' ' + (i + 1) : ''}" loading="eager" decoding="async">`).join('')}</div>    <span class="tw-dots">${imgs.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>` : '';
+  const strip = imgs.length > 1 ? `<div class="tw-strip" onscroll="twStripDots(this)">${imgs.map((s, i) => `<img src="${escHtml(s)}" alt="${escHtml(r.title)}${i ? ' ' + (i + 1) : ''}" loading="lazy" decoding="async">`).join('')}</div>    <span class="tw-dots">${imgs.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>` : '';
   const isGif = u => /\.gif(?:$|\?)|^data:image\/gif/i.test(String(u || ''));
   const is3d = Boolean(r.is3dDemo) || imgs.some(u => /demo-3d-|\.glb(?:$|\?)|\.gltf(?:$|\?)/i.test(String(u || '')));
   const gifBadge = is3d ? '<span class="tw-gif-badge" title="מודל תלת־מימד (3D) אינטראקטיבי">3D</span>' : imgs.some(isGif) ? '<span class="tw-gif-badge" title="תמונת GIF מונפשת">GIF</span>' : '';
