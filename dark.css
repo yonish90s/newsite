@@ -5358,6 +5358,7 @@ html.theme-dark [style*="background:#1c1c22"] { background: #262626 !important; 
 html.theme-dark [style*="color:#3b6ef5"] { color: #e8823d !important; }
 html.theme-dark [style*="border-bottom:2px solid #3b6ef5"] { border-bottom: 2px solid #e8823d !important; }
 html.theme-dark [style*="color:#b91c1c"] { color: color-mix(in srgb, #b91c1c 55%, white) !important; }
+html.theme-dark [style*="border:1px solid rgba(255,255,255,.12)"] { border: 1px solid rgba(255, 255, 255, 0.1) !important; }
 html.theme-dark [style*="background-color: #f4f4f4"] { background-color: #111111 !important; }
 html.theme-dark [style*="background: rgba(0, 0, 0, 0.015)"] { background: rgba(255, 255, 255, 0.013) !important; }
 html.theme-dark [style*="color: #b91c1c"] { color: color-mix(in srgb, #b91c1c 55%, white) !important; }

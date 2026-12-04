@@ -36182,6 +36182,28 @@ function lvQuickCount(inp) {
   const c = document.getElementById('lv-q-count');
   const n = inp && inp.files ? Math.min(inp.files.length, 4) : 0;
   if (c) c.textContent = n ? (n + ' / 4 photos') : '';
+  /* תצוגה מקדימה של התמונות שנבחרו - מופיעות בתיבת הפרסום המהיר */
+  let box = document.getElementById('lv-q-thumbs');
+  if (!box) {
+    const row = document.querySelector('.lv-q-row');
+    if (!row) return;
+    box = document.createElement('div');
+    box.id = 'lv-q-thumbs';
+    box.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:4px 0 8px;';
+    row.parentNode.insertBefore(box, row);
+  }
+  if (box._urls) box._urls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+  box._urls = [];
+  box.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const u = URL.createObjectURL(inp.files[i]);
+    box._urls.push(u);
+    const im = document.createElement('img');
+    im.src = u;
+    im.alt = '';
+    im.style.cssText = 'width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid rgba(255,255,255,.12);';
+    box.appendChild(im);
+  }
 }
 function lvQuickPost() {
   const inp = document.getElementById('lv-ask-in');
