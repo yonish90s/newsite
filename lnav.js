@@ -111,8 +111,8 @@
     var homeBar = document.querySelector('.home-ctrl-bar');
     document.documentElement.classList.toggle('bwl-nohero', !!hero && !homeBar);
     if (window.innerWidth < 901) return;
-    var bar = document.querySelector('.home-ctrl-bar');
-    if (!bar || bar.previousElementSibling && bar.previousElementSibling.classList.contains('bwl-hsearch')) return;
+    var bar = document.querySelector('#mainContent .lv-hero') || document.querySelector('#mainContent .home-ctrl-bar') || document.querySelector('.home-ctrl-bar');
+    if (!bar || document.querySelector('#mainContent .bwl-hsearch') || (bar.previousElementSibling && bar.previousElementSibling.classList.contains('bwl-hsearch'))) return;
     var src = document.querySelector('header.apple-nav .hdr-search');
     if (!src) return;
     var f = src.cloneNode(true);
