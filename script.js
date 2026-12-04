@@ -42539,7 +42539,12 @@ function _detailsRender(p) {
     <label class="prf-row"><span>שם משתמש</span><input id="prf-nick" type="text" maxlength="40" placeholder="שם משתמש…" value="${escHtml(p.nickname || '')}"></label>
     <label class="prf-row"><span>מקום מגורים</span><input id="prf-city" type="text" maxlength="60" placeholder="עיר / מקום מגורים…" value="${escHtml(p.aboutCity || '')}"></label>
     <label class="prf-row"><span>בן כמה אני</span><input id="prf-age" type="number" min="1" max="120" inputmode="numeric" placeholder="גיל…" value="${escHtml(p.age ? String(p.age) : '')}"></label>
+    <label class="prf-row"><span>עיסוק</span><input id="prf-job" type="text" maxlength="60" placeholder="מה אתם עושים בחיים…" value="${escHtml(p.occupation || '')}"></label>
+    <label class="prf-row"><span>על עצמי</span><textarea id="prf-bio" maxlength="300" rows="3" placeholder="כמה מילים על עצמכם…">${escHtml(p.bio || '')}</textarea></label>
     <label class="prf-row"><span>טלגרם</span><input id="prf-tg" type="text" dir="ltr" maxlength="80" placeholder="@username" value="${escHtml(p.telegram || '')}"></label>
+    <label class="prf-row"><span>אינסטגרם</span><input id="prf-ig" type="text" dir="ltr" maxlength="100" placeholder="@username" value="${escHtml(p.instagram || '')}"></label>
+    <label class="prf-row"><span>פייסבוק</span><input id="prf-fb" type="text" dir="ltr" maxlength="100" placeholder="facebook.com/..." value="${escHtml(p.facebook || '')}"></label>
+    <label class="prf-row"><span>אתר אישי</span><input id="prf-web" type="text" dir="ltr" maxlength="120" placeholder="example.com" value="${escHtml(p.website || '')}"></label>
     <div class="prf-row prf-ver-row"><span>אימות ת״ז</span><div class="prf-ver-act">${verHTML}</div></div>
     <button type="submit" class="prf-save">שמירה</button>
     <div class="prf-row prf-del-row"><span>מחיקת חשבון</span><button type="button" class="prf-del-btn" onclick="supportOpen('account')">🗑️ מחיקת חשבון</button></div>
@@ -42640,15 +42645,21 @@ async function detailsSave() {
   const ageRaw = val('prf-age');
   const age = ageRaw ? Math.max(1, Math.min(120, Math.round(Number(ageRaw)))) : '';
   const telegram = val('prf-tg').slice(0, 80);
+  const occupation = val('prf-job').slice(0, 60);
+  const bio = val('prf-bio').slice(0, 300);
+  const instagram = val('prf-ig').slice(0, 100);
+  const facebook = val('prf-fb').slice(0, 100);
+  const website = val('prf-web').slice(0, 120);
   const u = auth.currentUser;
   const k = u ? `user_profile_${u.uid}` : 'guest_profile';
   let p = {};
   try { p = JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) {}
-  const next = { ...p, nickname, aboutCity, age, telegram };
+  const extra = { occupation, bio, instagram, facebook, website };
+  const next = { ...p, nickname, aboutCity, age, telegram, ...extra };
   try { localStorage.setItem(k, JSON.stringify(next)); } catch (e) {}
   if (u && !u.isAnonymous) {
     try {
-      await update(ref(db, `website/users/${u.uid}/profile`), { nickname, aboutCity, age, telegram });
+      await update(ref(db, `website/users/${u.uid}/profile`), { nickname, aboutCity, age, telegram, ...extra });
       if (nickname && typeof updateProfile === 'function' && u.displayName !== nickname) {
         try { await updateProfile(u, { displayName: nickname }); } catch (e) {}
       }
