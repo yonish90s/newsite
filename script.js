@@ -8450,6 +8450,7 @@ async function qpPublish() {
         localStorage.setItem('bw_local_listings', JSON.stringify(clean.slice(0, 40)));
       } catch (e) {}
       if (sec === 'secondhand' || qpData.isProduct) {
+        if (!auth.currentUser) { try { await signInAnonymously(auth); } catch (e) {} }
         const rentRec = {
           id: album.id, shId: album.id, kind: 'used', offer: album.offerType || 'מכירה',
           title: album.title, price: parseFloat(String(album.price || '').replace(/[^\d.]/g, '')) || 0,
