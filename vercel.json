@@ -29,7 +29,7 @@
         },
         {
           "key": "X-Robots-Tag",
-          "value": "noai, noimageai"
+          "value": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
         }
       ]
     },
@@ -74,6 +74,32 @@
       ]
     },
     {
+      "source": "/sitemap.xml",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/xml; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/(llms\\.txt|llms-full\\.txt)",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
       "source": "/api/(.*)",
       "headers": [
         {
@@ -81,20 +107,6 @@
           "value": "no-store"
         }
       ]
-    }
-  ],
-  "redirects": [
-    {
-      "source": "/((?!ai-blocked\\.html|robots\\.txt).*)",
-      "has": [
-        {
-          "type": "header",
-          "key": "user-agent",
-          "value": ".*(GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-Web|Claude-User|Claude-SearchBot|anthropic-ai|CCBot|PerplexityBot|Perplexity-User|Bytespider|Amazonbot|meta-externalagent|Meta-ExternalFetcher|FacebookBot|Diffbot|cohere-ai|cohere-training-data-crawler|YouBot|Timpibot|ImagesiftBot|omgili|omgilibot|AI2Bot|Ai2Bot-Dolma|DuckAssistBot|MistralAI-User|PanguBot|Kangaroo Bot|Webzio-Extended|img2dataset|VelenPublicWebCrawler|Scrapy|ICC-Crawler|Novellum|QualifiedBot|SemrushBot-OCOB|TikTokSpider|Brightbot|iaskspider|PhindBot|Andibot|Factset_spyderbot|FirecrawlAgent|Crawlspace|Bigsur\\.ai|EchoboxBot|Devin|LinerBot).*"
-        }
-      ],
-      "destination": "/ai-blocked.html",
-      "permanent": false
     }
   ]
 }

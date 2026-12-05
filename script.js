@@ -1024,7 +1024,7 @@ const btnAddPage = document.getElementById('btn-add-page');
 const btnResetSite = document.getElementById('btn-reset-site');
 const btnAddVideo = document.getElementById('btn-add-video');
 const btnAddLoopVideo = document.getElementById('btn-add-loop-video');
-const navLinksContainer = document.querySelector('.nav-links'); // התפריט העליון
+const navLinksContainer = document.querySelector('.nav-links') || { classList: { add: ()=>{}, remove: ()=>{}, toggle: ()=>{} }, style: {}, innerHTML: '', children: [], appendChild: ()=>{}, insertBefore: ()=>{}, addEventListener: ()=>{}, querySelectorAll: ()=>[], cloneNode: () => document.createElement('nav') }; // התפריט העליון
 // מגה-מנו הוסר לחלוטין
 const megaMenuContainer = { classList: { add: ()=>{}, remove: ()=>{} }, style: {}, innerHTML: '' };
 
@@ -1453,7 +1453,7 @@ function renderTopNav() {
     navLinksContainer.appendChild(a);
   });
   // פרופיל ופיד — אחרי "בית"
-  [['פרופיל', () => { const u = auth.currentUser; if (u && !u.isAnonymous) openUserPage(u.uid); else if (typeof openLiveChatLogin === 'function') openLiveChatLogin(); }], ['פיד', () => mktFeedOpen()], ['חנות', () => shopPageOpen()], ['עסקאות', () => dlsOpen()], ['ספרייה', () => libOpen()], ['פורומים', () => navigateToPage('page-forums-main')], ['חדשות', () => navigateToPage('page-news-main')]].concat(isAdmin() ? [['אישור פוסטים', () => apvOpen()]] : []).forEach(([t, go]) => {
+  [['פרופיל', () => { const u = auth.currentUser; if (u && !u.isAnonymous) openUserPage(u.uid); else if (typeof openLiveChatLogin === 'function') openLiveChatLogin(); }], ['פיד', () => mktFeedOpen()], ['חנות', () => shopPageOpen()], ['עסקאות', () => dlsOpen()], ['ספרייה', () => libOpen()], ['פורומים', () => navigateToPage('page-forums-main')], ['חדשות', () => navigateToPage('page-news-main')]].concat(isAdmin() ? [['העלאות חדשות', () => adminUploadsOpen()], ['אישור פוסטים', () => apvOpen()]] : []).forEach(([t, go]) => {
     const a = document.createElement('a');
     a.href = '#'; a.textContent = t; a.className = 'nav-x';
     a.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.__detailOpen = false; go(); });
@@ -15250,17 +15250,25 @@ const XR_IC = {
 };
 const xrSvg = (k, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 1.9}" stroke-linecap="round" stroke-linejoin="round">${XR_IC[k] || ''}</svg>`;
 function xrState() {
-  const def = { open: false, shut: { agents: true, tools: true, assets: true, inspire: true, more: true } };
+  const def = { open: true, shut: { agents: false, tools: false, assets: false, inspire: false, more: false } };
   try {
-    const s = JSON.parse(localStorage.getItem('xr_state_v2') || 'null');
+    const s = JSON.parse(localStorage.getItem('xr_state_v3') || 'null');
     if (s && typeof s === 'object') return Object.assign(def, s, { shut: Object.assign({}, def.shut, s.shut || {}) });
   } catch (e) {}
   return def;
 }
-function xrSave(st) { try { localStorage.setItem('xr_state_v2', JSON.stringify(st)); } catch (e) {} }
+function xrSave(st) { try { localStorage.setItem('xr_state_v3', JSON.stringify(st)); } catch (e) {} }
+function xrSyncBody(open) {
+  try {
+    if (!document.body) return;
+    document.body.classList.add('buf-rail-on');
+    document.body.classList.toggle('buf-rail-collapsed', !open);
+  } catch (e) {}
+}
 function xrToggle(force) {
   const st = xrState(); st.open = force !== undefined ? !!force : !st.open; xrSave(st);
   const el = document.getElementById('side-rail'); if (el) el.classList.toggle('xr-open', st.open);
+  xrSyncBody(st.open);
 }
 function xrSec(id, ev) {
   const st = xrState(); st.shut = st.shut || {}; st.shut[id] = !st.shut[id]; xrSave(st);
@@ -15278,77 +15286,216 @@ const RAIL_FULL = false;
 function sideRailHTML() {
   const u = auth.currentUser;
   const reg = u && !u.isAnonymous;
-  const st = xrState(), shut = st.shut || {};
+  const st = xrState();
+  xrSyncBody(st.open);
+  const isEn = typeof getUiLang === 'function' ? getUiLang() === 'en' : true;
+  const L = (en, he) => isEn ? en : he;
   const admin = typeof isAdmin === 'function' && isAdmin();
   const prof = reg && typeof liveChatUserName === 'function' ? liveChatUserName() : '';
   const me = reg ? `openUserPage('${artEsc(u.uid)}')` : 'openLiveChatLogin()';
   const go = js => `xrGo(&quot;${String(js).replace(/"/g, '&quot;')}&quot;)`;
-  const badge = b => b ? `<em class="xr-badge${b.c ? ' ' + b.c : ''}">${b.t}</em>` : '';
-  // מצב צר
+  // מצב צר (אייקונים בלבד)
   const nb = (rail, ic, label, js, cls) => `<button type="button" class="xr-nb${cls ? ' ' + cls : ''}" ${rail ? `data-rail="${rail}"` : ''} onclick="srailTap(this); ${js}" title="${label}" aria-label="${label}">${xrSvg(ic, 2)}<span>${label}</span></button>`;
   const narrow = `<div class="xr-narrow">
-      <button type="button" class="xr-tg" onclick="xrToggle()" title="פתיחת התפריט" aria-label="פתיחת התפריט">${xrSvg('toggle', 1.8)}</button>
-      ${nb('home', 'home', 'בית', 'goToHomePage()')}
-      ${nb('', 'create', 'יצירה', 'mkPubOpen()', 'xr-create')}
-      ${nb('fab', 'tools', '3D ומפעלים', "fabOpen('hub')")}
-      ${RAIL_FULL ? `
-      ${nb('', 'explore', 'גלו', "mktGo('all')")}
-      ${nb('lib', 'library', 'ספרייה', 'libOpen()')}
-      ${nb('', 'chat', 'צ׳אט', 'openMessages()')}
-      ${nb('', 'deals', 'עסקאות', 'dlsOpen()')}
-      ${nb('', 'shop', 'חנות', 'shopPageOpen()')}
+      <button type="button" class="xr-new-ic" onclick="mkPubOpen()" title="${L('New Post', 'פרסום חדש')}" aria-label="${L('New Post', 'פרסום חדש')}">+</button>
+      ${nb('home', 'home', L('Home', 'בית'), 'goToHomePage()')}
+      ${nb('ai', 'agent', L('Create', 'יצירה'), "if(typeof window._siteAiToggle==='function')window._siteAiToggle(true)")}
+      ${nb('pub', 'create', L('Publish', 'פרסום'), 'bufPublishOpen()')}
+      ${nb('chat', 'chat', L('Community', 'קהילה'), 'openMessages()')}
+      ${nb('mgmt', 'stats', L('Insights', 'תובנות'), "mgmtOpen('store')")}
       <i class="xr-sep"></i>
-      ${nb('', 'agent', 'עוזרים', "xrJump('agents')")}
-      ${nb('', 'tools', 'השוק', "xrJump('tools')")}
-      ${nb('', 'assets', 'שלי', "xrJump('assets')")}
-      ${nb('', 'inspire', 'קהילה', "xrJump('inspire')")}
-      <i class="xr-sep"></i>
-      ${nb('', 'pinned', 'עוד', "xrJump('more')")}
-      ` : ''}
-      ${admin ? nb('stats', 'stats', 'נתונים', "adminOpenTab('stats')") : ''}
+      ${nb('fab', 'tools', L('3D', '3D'), "fabOpen('hub')")}
+      ${nb('dist', 'friends', L('Couriers', 'שליחים'), "mgmtOpen('distributors')")}
       <span class="xr-fill"></span>
-      ${nb('', 'upgrade', 'שדרוג', "navigateToPage('page-subscription-main')", 'xr-up')}
-      ${nb('', 'discord', 'דיסקורד', 'libDiscord()')}
-      ${reg ? '' : nb('', 'signup', 'הרשמה', 'openLiveChatLogin()', 'xr-signup')}
-      <button type="button" class="xr-nb xr-me srail-me" onclick="srailTap(this); ${me}" aria-label="${reg ? 'הפרופיל שלי' : 'התחברות'}">${reg ? `<span class="au-av xr-av" data-av-uid="${escHtml(u.uid)}">${escHtml(String(prof || '?').trim().charAt(0) || '?')}</span>` : xrSvg('user', 2)}<span>${reg ? 'פרופיל' : 'התחברות'}</span></button>
+      <button type="button" class="xr-tg" onclick="xrToggle(true)" title="${L('Expand sidebar', 'הרחבת התפריט')}" aria-label="${L('Expand sidebar', 'הרחבת התפריט')}">${xrSvg('toggle', 1.8)}</button>
     </div>`;
-  // מצב רחב
-  const grp = (id, title, body) => `<div class="xr-grp${shut[id] ? ' shut' : ''}" data-g="${id}"><button type="button" class="xr-gh" onclick="xrSec('${id}')"><svg class="xr-car" viewBox="0 0 10 10"><path d="M2 3.5h6L5 7z" fill="currentColor"/></svg>${title}</button><div class="xr-gb">${body}</div></div>`;
-  const card = (ic, t, js) => `<button type="button" class="xr-card" onclick="${go(js)}"><span class="xr-ci">${xrSvg(ic)}</span><b>${t}</b></button>`;
-  const tile = (ic, t, js, b) => `<button type="button" class="xr-tile" onclick="${go(js)}">${xrSvg(ic)}<b>${t}</b>${badge(b)}</button>`;
-  const row = (ic, t, js, b) => `<button type="button" class="xr-row" onclick="${go(js)}">${xrSvg(ic, 1.6)}<span>${t}</span>${badge(b)}</button>`;
-  const wide = `<div class="xr-wide">
-      <div class="xr-top">
-        <button type="button" class="xr-brand" onclick="${go('goToHomePage()')}"><img src="./logo.png?v=2" alt=""><b>רעיונות למוצרים</b></button>
-        <button type="button" class="xr-tg" onclick="xrToggle(false)" title="סגירת התפריט" aria-label="סגירת התפריט">${xrSvg('toggle', 1.8)}</button>
+  // מצב רחב בסגנון Buffer
+  const navRow = (rail, ic, label, js, cnt) => `<button type="button" class="buf-row" ${rail ? `data-rail="${rail}"` : ''} onclick="srailTap(this); ${go(js)}"><span class="buf-ic">${xrSvg(ic, 1.85)}</span><span class="buf-lbl">${label}</span>${cnt !== undefined ? `<em class="buf-cnt">${cnt}</em>` : ''}</button>`;
+  const chRow = (bg, ic, label, js, cnt) => `<button type="button" class="buf-ch" onclick="${go(js)}"><span class="buf-ch-ic" style="background:${bg}">${ic}</span><span class="buf-lbl">${label}</span>${cnt !== undefined ? `<em class="buf-cnt">${cnt}</em>` : ''}</button>`;
+  const totalItems = typeof mktAll === 'function' ? mktAll().length : 0;
+  const wide = `<div class="xr-wide buf-wide">
+      <div class="buf-head">
+        <button type="button" class="buf-brand" onclick="${go('goToHomePage()')}"><img src="./logo.png?v=2" alt=""><b>Black1White00</b></button>
+        <button type="button" class="buf-hd-ic" onclick="${go('subPageOpen()')}" title="${L('Upgrade', 'שדרוג')}">${xrSvg('upgrade', 1.8)}</button>
       </div>
-      <div class="xr-scroll">
-        <button type="button" class="xr-row xr-home" data-rail="home" onclick="${go('goToHomePage()')}">${xrSvg('home', 1.6).replace('fill="currentColor"', 'fill="none"')}<span>בית</span></button>
-        ${grp('agents', 'עוזרים', `<div class="xr-cards">${card('agent', 'צ׳אט קניות', 'buyToggle(true)')}${reg ? card('wheel', 'הגלגל שלי', 'uwOpen()') : card('user', 'התחברות', 'openLiveChatLogin()')}</div>`)}
-        ${grp('fab', 'מפעלים ו-3D', `<div class="xr-list">
-          ${row('tools', 'מפעלים ומדפסות 3D', "fabOpen('hub')", { t: 'חדש' })}
-          ${row('friends', 'חיבורים ושיתופים', "fabOpen('connections')")}
-          ${row('pinned', 'לוח שעות ותורים', "fabOpen('schedule')")}</div>`)}
-        ${grp('tools', 'השוק', `<div class="xr-tiles">
-          ${tile('used', 'יד 2', "mktGo('used')")}${tile('rent', 'השכרה', "mktGo('rent')")}
-          ${tile('store', 'אחסון', "mktGo('store')", { t: 'חדש' })}${tile('proj', 'פרויקטים', "mktGo('proj')")}
-          ${tile('biz', 'עסקים', "mktGo('biz')")}${tile('news', 'חדשות', "navigateToPage('page-news-main')")}</div>`)}
-        ${grp('assets', 'שלי', `<div class="xr-list">
-          ${row('tools', 'מאחורי הקלעים · מלאי וחנות', "mgmtOpen('store')", { t: 'מלאי' })}
-          ${row('fb', 'שירות לקוחות והחזרים', "supportOpen('ticket')")}
-          ${row('news', 'הפיד שלי', 'mktFeedOpen()')}${row('cart', 'העגלה שלי', 'cartOpen()')}${row('wallet', 'הקניות שלי', 'myShopOpen(\'hist\')')}${row('saved', 'הרשימה שלי', 'myShopOpen(\'list\')')}${row('chat', 'הודעות', 'openMessages()')}
-          ${reg ? row('wallet', 'הארנק', 'walletOpen()') + row('char', 'הדמות שלי', 'chOpen()') + row('phone', 'אימות טלפון', 'phoneVerifyOpen()', u.phoneNumber ? null : { t: 'SMS', c: 'soft' }) : ''}</div>`)}
-        ${grp('inspire', 'קהילה', `<div class="xr-list">
-          ${row('photos', 'תמונות גולשים', "homeGo('photos')")}${row('comics', 'קומיקס', "homeGo('comics')")}${row('forums', 'פורומים', "homeGo('forums')")}
-          ${row('friends', 'חברים', "homeGo('friends')")}${row('offers', 'הצעות', "homeGo('offers')")}</div>`)}
-        ${grp('more', 'עוד', `<div class="xr-list">
-          ${row('news', 'תקנון האתר', 'termsOpen()')}
-          ${window.matchMedia && window.matchMedia('(display-mode: standalone)').matches ? '' : row('phone', 'התקנת האפליקציה', 'appInstall()', { t: 'חדש' })}${row('invest', 'תמכו / השקיעו בנו', "investOpen('invest')", { t: '10%' })}${row('fb', 'שליחת ביקורת', 'feedbackOpen()')}
-          ${admin ? row('stats', 'נתוני האתר', "adminOpenTab('stats')") : ''}</div>`)}
+      <button type="button" class="buf-new-btn" onclick="mkPubOpen()"><span>+</span><span>${L('New', 'חדש')}</span></button>
+      <div class="buf-scroll">
+        <nav class="buf-nav">
+          ${navRow('home', 'home', L('Home', 'בית'), 'goToHomePage()')}
+          ${navRow('ai', 'agent', L('Create', 'יצירה עם AI'), "if(typeof window._siteAiToggle==='function')window._siteAiToggle(true)")}
+          ${navRow('pub', 'pinned', L('Publish', 'פרסום'), 'bufPublishOpen()', totalItems)}
+          ${navRow('chat', 'chat', L('Community', 'הודעות וקהילה'), 'openMessages()')}
+          ${navRow('mgmt', 'stats', L('Insights', 'מלאי ותובנות'), "mgmtOpen('store')")}
+        </nav>
+        <div class="buf-sec-h">
+          <span>${L('Channels', 'ערוצים')}</span>
+          <div class="buf-sec-acts">
+            <button type="button" onclick="${go("fabOpen('hub')")}" title="${L('3D & Factories', 'מפעלים ו-3D')}">⚙</button>
+            <button type="button" onclick="mkPubOpen()" title="${L('Add', 'הוספה')}">+</button>
+          </div>
+        </div>
+        <div class="buf-chs">
+          ${chRow('#1d4ed8', '🏭', L('3D & Factories', 'מפעלים ו-3D'), "fabOpen('hub')", '')}
+          ${chRow('#7c3aed', '🛍️', L('Inventory & Store', 'מלאי וחנות'), "mgmtOpen('store')", '')}
+          ${chRow('#0f766e', '🚚', L('Distributors', 'מפיצים ושליחים'), "mgmtOpen('distributors')", '')}
+          ${chRow('#be185d', '🤝', L('Deals', 'עסקאות'), "mtTab('deals')", '')}
+          ${admin ? chRow('#b45309', '🛡️', L('Admin Stats', 'נתוני האתר'), "adminOpenTab('stats')", '') : ''}
+        </div>
+        <div class="buf-more-lbl">${L('Quick shortcuts', 'קיצורי דרך')}</div>
+        <div class="buf-quick-icons">
+          <button type="button" onclick="${go('openOther2RoomPage()')}" title="3D Room">🧊</button>
+          <button type="button" onclick="${go('subPageOpen()')}" title="PRO">💎</button>
+          <button type="button" onclick="${go('openSiteSearch()')}" title="Search">🔍</button>
+          <button type="button" onclick="${go('openSiteSettingsModal()')}" title="Settings">⚙️</button>
+        </div>
+      </div>
+      <div class="buf-foot">
+        <button type="button" class="buf-user" onclick="bufAcctPopToggle(event)">
+          <span class="buf-uav">${reg ? `<span class="au-av xr-av" data-av-uid="${escHtml(u.uid)}">${escHtml(String(prof || 'U').trim().charAt(0) || 'U')}</span>` : '👤'}</span>
+          <span class="buf-uinfo"><b>${escHtml(reg ? (prof || L('My Organization', 'החשבון שלי')) : L('My Organization', 'אורח'))}</b><small>${L('Free Plan', 'תוכנית חינמית')}</small></span>
+        </button>
+        <button type="button" class="buf-collapse" onclick="xrToggle(false)" title="${L('Collapse sidebar', 'כיווץ התפריט')}" aria-label="${L('Collapse sidebar', 'כיווץ התפריט')}">${xrSvg('toggle', 1.8)}</button>
       </div>
     </div>`;
   return narrow + wide;
 }
+function bufAcctPopClose() {
+  const p = document.getElementById('buf-acct-pop');
+  if (p) p.remove();
+}
+function bufAcctPopToggle(e) {
+  if (e) e.stopPropagation();
+  const existing = document.getElementById('buf-acct-pop');
+  if (existing) { existing.remove(); return; }
+  const u = typeof auth !== 'undefined' && auth.currentUser;
+  const reg = u && !u.isAnonymous;
+  const isEn = typeof getUiLang === 'function' ? getUiLang() === 'en' : true;
+  const L = (en, he) => isEn ? en : he;
+  const email = (reg && u.email) || (reg && u.phoneNumber) || L('guest@black1white00.com', 'אורח באתר');
+  const orgName = (reg && typeof liveChatUserName === 'function' && liveChatUserName()) || L('My Organization', 'הארגון שלי');
+  const betaOn = localStorage.getItem('buf_beta_features') === '1';
+  const pop = document.createElement('div');
+  pop.id = 'buf-acct-pop';
+  pop.className = 'buf-acct-pop';
+  pop.onclick = ev => ev.stopPropagation();
+  pop.innerHTML = `
+    <div class="buf-ap-head">
+      <div class="buf-ap-email">${escHtml(email)}</div>
+      <div class="buf-ap-org">${escHtml(orgName)}</div>
+      <div class="buf-ap-plan">${L('Free plan · 4 channels', 'תוכנית חינמית · 4 ערוצים')}</div>
+      <button type="button" class="buf-ap-up" onclick="bufAcctPopClose(); if(typeof subPageOpen==='function')subPageOpen()"><span>⚡</span><span>${L('Upgrade Plan', 'שדרוג תוכנית')}</span></button>
+    </div>
+    <div class="buf-ap-sep"></div>
+    <div class="buf-ap-grp">
+      <button type="button" onclick="bufAcctPopClose(); if(typeof toggleSiteTheme==='function')toggleSiteTheme();"><span class="buf-ap-ic">🌓</span><span class="buf-ap-tx">${L('Dark / Light Mode', 'מצב כהה / בהיר')}</span><em class="buf-ap-pill ${document.documentElement.classList.contains('theme-dark') ? 'on' : 'off'}">${document.documentElement.classList.contains('theme-dark') ? L('Dark', 'כהה') : L('Light', 'בהיר')}</em></button>
+      <button type="button" onclick="bufAcctPopClose(); if(typeof openSiteSettingsModal==='function')openSiteSettingsModal()"><span class="buf-ap-ic">⚙️</span><span class="buf-ap-tx">${L('Settings', 'הגדרות')}</span><i class="buf-ap-dot"></i></button>
+      <button type="button" onclick="bufAcctPopClose(); if(typeof subPageOpen==='function')subPageOpen()"><span class="buf-ap-ic">💲</span><span class="buf-ap-tx">${L('Plans and Billing', 'תוכניות וחיוב')}</span></button>
+      <button type="button" onclick="bufAcctPopClose(); if(typeof supportOpen==='function')supportOpen('ticket')"><span class="buf-ap-ic">✖</span><span class="buf-ap-tx">${L('Request cancellation', 'בקשת ביטול מנוי')}</span></button>
+      <button type="button" onclick="bufAcctPopClose(); if(typeof supportOpen==='function')supportOpen('ticket')"><span class="buf-ap-ic">❓</span><span class="buf-ap-tx">${L('Help & Support', 'עזרה ותמיכה')}</span><span class="buf-ap-arr">›</span></button>
+    </div>
+    <div class="buf-ap-sep"></div>
+    <div class="buf-ap-grp">
+    </div>
+    <div class="buf-ap-sep"></div>
+    <div class="buf-ap-grp">
+      <button type="button" onclick="bufAcctPopClose(); if(${reg ? 'true' : 'false'}){if(typeof logoutUser==='function')logoutUser();else if(typeof auth!=='undefined'&&auth.signOut)auth.signOut();}else{if(typeof openLiveChatLogin==='function')openLiveChatLogin();}"><span class="buf-ap-ic">↪</span><span class="buf-ap-tx">${reg ? L('Log out', 'התנתקות') : L('Log in / Sign up', 'התחברות / הרשמה')}</span></button>
+    </div>`;
+  document.body.appendChild(pop);
+}
+if (typeof document !== 'undefined') document.addEventListener('click', () => bufAcctPopClose());
+window.bufAcctPopToggle = bufAcctPopToggle; window.bufAcctPopClose = bufAcctPopClose;
+
+let bufPubView = 'calendar';
+let bufPubWeekOffset = 0;
+function bufPublishOpen(view) {
+  if (view === 'list' || view === 'calendar') bufPubView = view;
+  if (typeof mainContent === 'undefined' || !mainContent) return;
+  window.__detailOpen = false;
+  const isEn = typeof getUiLang === 'function' ? getUiLang() === 'en' : true;
+  const L = (en, he) => isEn ? en : he;
+  const now = new Date();
+  const startOfWeek = new Date(now);
+  startOfWeek.setDate(now.getDate() - now.getDay() + (bufPubWeekOffset * 7));
+  startOfWeek.setHours(0, 0, 0, 0);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(startOfWeek);
+    d.setDate(startOfWeek.getDate() + i);
+    return d;
+  });
+  const dayNames = isEn
+    ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    : ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+  const monthLabel = days[0].toLocaleDateString(isEn ? 'en-US' : 'he-IL', { month: 'short', year: 'numeric' });
+  const all = typeof mktAll === 'function' ? mktAll() : [];
+  const u = typeof auth !== 'undefined' && auth.currentUser;
+  const mine = u && !u.isAnonymous ? all.filter(r => r && r.uid === u.uid) : all.slice(0, 12);
+  const posts = mine.length ? mine : all.slice(0, 10);
+  const hours = [8, 10, 12, 14, 16, 18, 20];
+  const fmtHour = h => h === 12 ? '12 PM' : h > 12 ? `${h - 12} PM` : `${h} AM`;
+  const todayStr = now.toDateString();
+
+  const calHTML = `<div class="buf-cal">
+    <div class="buf-cal-head">
+      <div class="buf-cal-gutter"></div>
+      ${days.map((d, i) => `<div class="buf-cal-day${d.toDateString() === todayStr ? ' today' : ''}"><span>${dayNames[i]}</span><b>${d.getDate()}</b></div>`).join('')}
+    </div>
+    <div class="buf-cal-body">
+      ${hours.map(h => `<div class="buf-cal-row">
+        <div class="buf-cal-time">${fmtHour(h)}</div>
+        ${days.map(d => {
+          const slotPosts = posts.filter(p => {
+            const ts = Number(p.schedAt || p.t || 0);
+            if (!ts) return false;
+            const pd = new Date(ts);
+            return pd.toDateString() === d.toDateString() && Math.abs(pd.getHours() - h) <= 1;
+          }).slice(0, 2);
+          return `<div class="buf-cal-cell" onclick="mkPubOpen()">
+            ${slotPosts.map(p => `<button type="button" class="buf-cal-post" onclick="event.stopPropagation(); rentOpen('${artEsc(p.id)}')"><b>${escHtml(String(p.title || '').slice(0, 24))}</b>${Number(p.price) > 0 ? `<small>₪${Number(p.price)}</small>` : ''}</button>`).join('')}
+          </div>`;
+        }).join('')}
+      </div>`).join('')}
+    </div>
+  </div>`;
+
+  const listHTML = `<div class="buf-plist">
+    ${posts.length ? posts.map(p => `<div class="buf-prow" onclick="rentOpen('${artEsc(p.id)}')">
+      <div class="buf-pthumb">${p.img ? `<img src="${escHtml(p.img)}" alt="">` : '📝'}</div>
+      <div class="buf-pinfo"><b>${escHtml(p.title || 'Post')}</b><small>${escHtml(p.city || 'Marketplace')} · ${p.t ? new Date(p.t).toLocaleDateString(isEn ? 'en-US' : 'he-IL') : ''}</small></div>
+      <div class="buf-pprice">${Number(p.price) > 0 ? `₪${Number(p.price).toLocaleString()}` : L('Free / 3D', 'חינם / 3D')}</div>
+      <button type="button" class="buf-pedit" onclick="event.stopPropagation(); mkPubOpen()">${L('Duplicate', 'שכפול')}</button>
+    </div>`).join('') : `<div class="buf-empty">${L('No posts yet. Click + New Post to publish.', 'אין פוסטים עדיין. לחץ + New Post כדי לפרסם.')}</div>`}
+  </div>`;
+
+  mainContent.innerHTML = `<div class="buf-pub" dir="${isEn ? 'ltr' : 'rtl'}">
+    <header class="buf-pub-top">
+      <div class="buf-pub-title"><span>📅</span><h1>${L('Publish', 'פרסום פוסטים')}</h1></div>
+      <div class="buf-pub-acts">
+        <div class="buf-seg">
+          <button type="button" class="${bufPubView === 'list' ? 'on' : ''}" onclick="bufPublishOpen('list')">☰ ${L('List', 'רשימה')}</button>
+          <button type="button" class="${bufPubView === 'calendar' ? 'on' : ''}" onclick="bufPublishOpen('calendar')">📅 ${L('Calendar', 'לוח שנה')}</button>
+        </div>
+        <button type="button" class="buf-new-post-btn" onclick="mkPubOpen()">+ ${L('New Post', 'פוסט חדש')}</button>
+      </div>
+    </header>
+    <div class="buf-pub-bar">
+      <div class="buf-pub-nav">
+        <button type="button" onclick="bufPubWeekOffset--; bufPublishOpen()">‹</button>
+        <button type="button" onclick="bufPubWeekOffset++; bufPublishOpen()">›</button>
+        <b>${escHtml(monthLabel)}</b>
+        <button type="button" class="buf-pill-btn" onclick="bufPubWeekOffset=0; bufPublishOpen()">${L('Today', 'היום')}</button>
+        <span class="buf-pill-btn">${L('Week', 'שבוע')} ⌄</span>
+      </div>
+      <div class="buf-pub-filters">
+        <span>⊞ ${L('Channels', 'ערוצים')} ⌄</span>
+        <span>${L('All Posts', 'כל הפוסטים')} ⌄</span>
+        <span>🏷️ ${L('Tags', 'תגיות')} ⌄</span>
+        <span>🌐 Jerusalem ⌄</span>
+      </div>
+    </div>
+    ${bufPubView === 'calendar' ? calHTML : listHTML}
+  </div>`;
+}
+window.bufPublishOpen = bufPublishOpen;
 // לחיצה על סמל בסרגל הצד: מתמלא לרגע (גם כשהוא פותח חלון ולא עמוד)
 function srailTap(b) { b.classList.add('tap'); setTimeout(() => b.classList.remove('tap'), 700); }
 window.srailTap = srailTap;
@@ -17088,20 +17235,57 @@ function mdBannerHTML(st) {
 function mdSideHTML(st) {
   st = st || {};
   const me = auth.currentUser, uid = st.uid || '', name = st.name || 'משתמש';
+  const p = st.profile || {};
   const isOwn = !!(uid && me && !me.isAnonymous && me.uid === uid);
   const following = uid && typeof isFollowing === 'function' && isFollowing(uid);
-  const bio = String((st.profile || {}).bio || '').trim();
+  const bio = String(p.bio || '').trim();
+  const handle = String(p.handle || p.nickname || '').replace(/^@/, '').trim();
   const c = st.counts || {};
+  const mine = st.market || (uid || name ? mktSellerItems(uid, name) : []);
+  const views = mine.reduce((a, r) => a + photoGetViews(rentCommentsKey(r)), 0);
   const msg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg>';
+  const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const tg = String(p.telegram || '').replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '').replace(/^@/, '').trim();
+  const site = String(p.website || '').trim(), siteUrl = /^https?:\/\//i.test(site) ? site : (site ? 'https://' + site : '');
+  const where = [p.aboutCity, p.aboutRegion].filter(Boolean).join(', ');
+  const mail = String(p.email || '').trim();
+  const phone = String(p.phone || '').trim(), tel = phone.replace(/[^\d+]/g, '');
+  const nets = typeof pfNetsList === 'function' ? pfNetsList(p) : [];
+  const socialLinks = [];
+  if (tg && typeof PF_NET_IC !== 'undefined') socialLinks.push(`<a class="md-soc-ic" href="https://t.me/${escHtml(encodeURIComponent(tg))}" target="_blank" rel="noopener" title="טלגרם" aria-label="טלגרם">${ic(PF_NET_IC.tg)}</a>`);
+  if (siteUrl && typeof PFQ_IC !== 'undefined') socialLinks.push(`<a class="md-soc-ic" href="${escHtml(safeUrl(siteUrl))}" target="_blank" rel="noopener nofollow" title="אתר" aria-label="אתר">${ic(PFQ_IC.web)}</a>`);
+  nets.forEach(([k, t, u]) => {
+    const svg = (typeof PF_NET_IC !== 'undefined' && (PF_NET_IC[k] || PF_NET_IC.link)) || '';
+    socialLinks.push(`<a class="md-soc-ic" href="${escHtml(u)}" target="_blank" rel="noopener nofollow ugc" title="${escHtml(t)}" aria-label="${escHtml(t)}">${svg ? ic(svg) : escHtml(t)}</a>`);
+  });
+  const detailsRows = [
+    where ? `<li>${ic('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>')}<a href="https://www.google.com/maps/search/${escHtml(encodeURIComponent(where))}" target="_blank" rel="noopener">${escHtml(where)}</a></li>` : '',
+    mail ? `<li>${ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>')}<a href="mailto:${escHtml(mail)}" dir="ltr">${escHtml(mail)}</a></li>` : '',
+    tel ? `<li>${ic('<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>')}<a href="tel:${escHtml(tel)}" dir="ltr">${escHtml(phone)}</a></li>` : '',
+    uid ? `<li>${ic('<path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3L2.8 9.5l6.4-.9z"/>')}<span class="mk-rate" data-seller="${escHtml(uid)}">${rentRateHTML(0, 0)}</span></li>` : ''
+  ].filter(Boolean).join('');
   if (uid) setTimeout(() => mdFollowingLoad(uid, isOwn), 0);
   return `<div class="md-card">
       <span class="pf-avatar md-av" ${uid ? `data-av-uid="${escHtml(uid)}"` : ''}>${escHtml(String(name).trim().charAt(0) || '?')}</span>
       <b class="md-sname">${escHtml(name)}${st.verified ? verifiedSealHTML(18) : ''}</b>
-      <span class="md-fols"><b id="md-fol">${c.followers != null ? Number(c.followers).toLocaleString('he-IL') : '—'}</b> עוקבים</span>
-      ${bio ? `<p class="md-bio">${escHtml(bio)}</p>` : isOwn ? `<button type="button" class="md-bio-add" onclick="profileEditBio()">+ הוסיפו כמה מילים עליכם</button>` : ''}
+      ${handle ? `<span class="md-handle" dir="ltr">@${escHtml(handle)}</span>` : ''}
+      <hr class="md-div">
+      <div class="md-fols"><span><b id="md-fol">${c.followers != null ? Number(c.followers).toLocaleString('he-IL') : '—'}</b> עוקבים</span><span><b id="md-fwg-count">${c.following != null ? Number(c.following).toLocaleString('he-IL') : '—'}</b> במעקב</span></div>
+      <div class="md-stats-row">
+        <span title="מודעות">${ic('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>')}<b>${mine.length.toLocaleString('he-IL')}</b></span>
+        <span title="צפיות">${ic('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')}<b>${formatViews(views)}</b></span>
+      </div>
       <div class="md-btns">${isOwn
         ? `<button type="button" class="md-pill" onclick="profileEditBio()">עריכת פרופיל</button><button type="button" class="md-pill ghost" onclick="chOpen()">הדמות שלי</button>`
-        : uid ? `<button type="button" class="md-pill${following ? ' on' : ''}" onclick="profileToggleFollow('${artEsc(uid)}','${artEsc(name)}')">${following ? 'במעקב ✓' : 'מעקב'}</button><button type="button" class="md-ic" onclick="dmStartWith('${artEsc(uid)}','${artEsc(name)}')" title="שליחת הודעה" aria-label="שליחת הודעה">${msg}</button>` : ''}</div>
+        : uid ? `<button type="button" class="md-pill md-follow-main${following ? ' on' : ''}" onclick="profileToggleFollow('${artEsc(uid)}','${artEsc(name)}')">${following ? 'במעקב ✓' : 'מעקב'}</button><button type="button" class="md-ic" onclick="dmStartWith('${artEsc(uid)}','${artEsc(name)}')" title="שליחת הודעה" aria-label="שליחת הודעה">${msg}</button>` : ''}</div>
+      <div class="md-info-box">
+        ${socialLinks.length ? `<div class="md-info-sec"><h4>קישורים ורשתות</h4><div class="md-soc-row">${socialLinks.join('')}</div></div>` : ''}
+        <div class="md-info-sec">
+          <h4>ביו ופרטים</h4>
+          ${bio ? `<p class="md-bio">${escHtml(bio)}</p>` : isOwn ? `<button type="button" class="md-bio-add" onclick="profileEditBio()">+ הוסיפו כמה מילים עליכם</button>` : '<p class="md-bio md-bio-empty">אין תיאור עדיין</p>'}
+          ${detailsRows ? `<ul class="md-det-list">${detailsRows}</ul>` : ''}
+        </div>
+      </div>
     </div>
     <section class="md-fwg" id="md-fwg" hidden><h3>במעקב</h3><div class="md-fwg-list" id="md-fwg-list"></div></section>`;
 }
@@ -17150,7 +17334,7 @@ function igCardHTML(o) {
         </div>
       </div>
     </div>
-    ${o.isOwn ? `<div class="ig-p-acts"><button type="button" class="ig-dash-btn" onclick="openUserAnalytics()">📊 לוח בקרה וניתוח נתונים</button></div>` : `<div class="ig-p-acts">${followBtn}${msgBtn}</div>`}
+    ${o.isOwn ? '' : `<div class="ig-p-acts">${followBtn}${msgBtn}</div>`}
   </section>`;
 }
 async function igFill(uid) {
@@ -17256,22 +17440,16 @@ function buildUserPageHTML(authorId, authorName) {
       <div class="md-banner" id="md-banner">${mdBannerHTML(window._upState)}</div>
       <div class="pf-desk md-prof">
       <aside class="pf-side md-side"><div id="user-page-head">${mdSideHTML(window._upState)}</div></aside>
-      <div class="pf-main"><h1 class="md-name" id="md-name">${escHtml(window._upState.name)}${window._upState.verified ? verifiedSealHTML(26) : ''}</h1>${(() => {
-        const mineAll = authorId ? mktSellerItems(authorId, authorName) : [];
-        const ownMe = !!(authorId && auth.currentUser && auth.currentUser.uid === authorId);
-        return `<div id="ig-wrap">${igCardHTML({ uid: authorId || '', name: authorName || 'משתמש', posts: mineAll.length + authorAlbums.length, views: mineAll.reduce((a, r) => a + photoGetViews(rentCommentsKey(r)), 0), isOwn: ownMe, following: authorId && typeof isFollowing === 'function' && isFollowing(authorId) })}</div>`;
-      })()}${(() => {
+      <div class="pf-main">${(() => {
         const mine = authorId ? mktSellerItems(authorId, authorName) : [];
         const own = !!(authorId && auth.currentUser && auth.currentUser.uid === authorId);
         pfGridItems = authorPosts.filter(x => x.__repostBy);
-        // שורת נתונים: מודעות · צפיות · עוקבים · נעקבים, ומתחת לשוניות הכל / מודעות / ריפוסטים
         const keys = mine.map(rentCommentsKey), views = keys.reduce((a, k) => a + photoGetViews(k), 0);
         if (authorId) setTimeout(() => { pfFollowFill(authorId); if (typeof rentSellerLoad === 'function') rentSellerLoad(authorId); }, 0);
         return `<div class="pf-stats"><span><b>${mine.length.toLocaleString('he-IL')}</b> מודעות</span><span><b class="pf-views-sum" data-keys="${escHtml(keys.join(','))}">${formatViews(views)}</b> צפיות</span><span><b id="pf-st-fol">—</b> עוקבים</span><span><b id="pf-st-fwg">—</b> נעקבים</span></div>
-          <div class="pf-tabs2 md-tabs" role="tablist"><button type="button" class="on" onclick="pfTab2(this, 'all')">בית</button><button type="button" onclick="pfTab2(this, 'mkt')">מודעות <small>${mine.length}</small></button><button type="button" onclick="pfTab2(this, 'rep')">ריפוסטים <small>${pfGridItems.length}</small></button>${own ? `<button type="button" onclick="pfTab2(this, 'offers')">פעילות</button>` : ''}<button type="button" class="pf-tab-about" onclick="pfTab2(this, 'about')">אודות</button></div>
-          <div class="pf-body"><aside class="pf-about" id="pf-about">${pfAboutHTML(window._upState)}</aside><div class="pf-feed">`
+          <div class="pf-tabs2 md-tabs" role="tablist"><button type="button" class="on" onclick="pfTab2(this, 'all')">בית</button><button type="button" onclick="pfTab2(this, 'mkt')">מודעות <small>${mine.length}</small></button><button type="button" onclick="pfTab2(this, 'rep')">ריפוסטים <small>${pfGridItems.length}</small></button></div>
+          <div class="pf-body"><div class="pf-feed">`
           + (mine.length ? `<section class="pf-mkt" data-pf="mkt"><h3>מודעות בשוק</h3>${mktSellerGridHTML(mine, true)}</section>` : '<div class="pf-empty" data-pf="mkt">עדיין אין מודעות</div>')
-          + (own ? `<section class="pf-mkt pf-offers" data-pf="offers" hidden><h3>הצעות שקיבלתי מלקוחות</h3><div class="pf-offers-feed">${offersFeedHTML('in')}</div></section>` : '')
           + (pfGridItems.length ? `<section class="pf-mkt" data-pf="rep"><h3>שיתופים</h3><div class="pfg-grid">${pfGridCardsHTML('reposts')}</div></section>` : '<div class="pf-empty" data-pf="rep" hidden>עדיין אין ריפוסטים</div>')
           + '</div></div>';
       })()}
@@ -17294,8 +17472,9 @@ function pfTab2(btn, t) {
 async function pfFollowFill(uid) {
   try {
     const v = (await get(ref(db, `website/follow_counts/${uid}`))).val() || {};
-    const f = document.getElementById('pf-st-fol'), g = document.getElementById('pf-st-fwg'), mf = document.getElementById('md-fol');
+    const f = document.getElementById('pf-st-fol'), g = document.getElementById('pf-st-fwg'), mf = document.getElementById('md-fol'), mfw = document.getElementById('md-fwg-count');
     if (mf) mf.textContent = Math.max(0, Number(v.followers) || 0).toLocaleString('he-IL');
+    if (mfw) mfw.textContent = Math.max(0, Number(v.following) || 0).toLocaleString('he-IL');
     if (f) f.textContent = Math.max(0, Number(v.followers) || 0).toLocaleString('he-IL');
     if (g) g.textContent = Math.max(0, Number(v.following) || 0).toLocaleString('he-IL');
   } catch (e) {}
@@ -19719,9 +19898,7 @@ async function mktFeedOpen() {
     sugg.push(r);
   });
   for (let i = sugg.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [sugg[i], sugg[j]] = [sugg[j], sugg[i]]; }
-  const suggHTML = sugg.length ? `<section class="fd-sugg"><div class="fd-sugg-row">${sugg.slice(0, 12).map(r => `<div class="fd-sg"><button type="button" class="fd-sg-x" onclick="fdHide('${artEsc(r.uid || igDemoKeyOf(r.owner))}', this)" aria-label="הסתרת ההצעה">✕</button>
-      <button type="button" class="fd-sg-who" onclick="${r.uid ? `openUserPage('${artEsc(r.uid)}', '${artEsc(r.owner)}')` : `rentOpenSeller('', '${artEsc(r.owner)}')`}">${authorAvHTML({ author: r.owner, uid: r.uid || '' })}<b>${escHtml(r.owner)}${typeof isUserVerified === 'function' && isUserVerified(r.uid || '', r.owner || '') ? verifiedSealHTML(8) : ''}</b><small>${escHtml(r.city || '')}</small></button>
-      <button type="button" class="fd-sg-go" onclick="mkCardFollow(this, '${artEsc(r.uid || '')}', '${artEsc(r.owner)}'); setTimeout(mktFeedOpen, 250)">${IG_FOLLOW_IC}מעקב</button></div>`).join('')}</div></section>` : '';
+  const suggHTML = '';
   const mine = items.filter(me), theirs = items.filter(x => !me(x));
   // הפיד מחולק: מה שאנשים העלו, ומה ששיתפו (ריפוסטים)
   const ups = theirs.filter(x => x.act !== 'שיתף/ה'), reps2 = theirs.filter(x => x.act === 'שיתף/ה');
@@ -20529,6 +20706,69 @@ async function dmShowLoadingThread(name) {
     <div class="tg-messages"><div class="tg-empty"><span class="tg-spinner"></span><br>טוען את השיחה…</div></div>`;
 }
 
+// ============================================================
+// הצפנת שיחות מקצה לקצה (E2EE — ECDH P-256 + AES-GCM 256)
+// ============================================================
+const dmE2EE = (() => {
+  const sharedCache = new Map();
+  let publishedUid = '';
+  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function ensureMyKeys() {
+    const u = typeof auth !== 'undefined' && auth.currentUser;
+    if (!u || !window.crypto || !window.crypto.subtle) return null;
+    const k = 'dm_e2e_jwk_' + u.uid;
+    let pair = null;
+    try { pair = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) {}
+    if (!pair || !pair.pub || !pair.priv) {
+      const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']);
+      const [pub, priv] = await Promise.all([crypto.subtle.exportKey('jwk', kp.publicKey), crypto.subtle.exportKey('jwk', kp.privateKey)]);
+      pair = { pub, priv };
+      try { localStorage.setItem(k, JSON.stringify(pair)); } catch (e) {}
+    }
+    if (publishedUid !== u.uid && typeof set === 'function' && typeof ref === 'function' && typeof db !== 'undefined') {
+      publishedUid = u.uid;
+      try { set(ref(db, `website/user_keys/${u.uid}`), { pub: pair.pub, updatedAt: Date.now() }).catch(() => {}); } catch (e) {}
+    }
+    return pair;
+  }
+  async function getSharedKey(convId, otherUid) {
+    if (!convId || !otherUid || !window.crypto || !window.crypto.subtle) return null;
+    if (sharedCache.has(convId)) return sharedCache.get(convId);
+    const pair = await ensureMyKeys();
+    if (!pair || typeof get !== 'function' || typeof ref !== 'function' || typeof db === 'undefined') return null;
+    const snap = await get(ref(db, `website/user_keys/${otherUid}`)).catch(() => null);
+    const otherPub = snap && snap.exists() && snap.val() && snap.val().pub;
+    if (!otherPub) return null;
+    const [privKey, pubKey] = await Promise.all([
+      crypto.subtle.importKey('jwk', pair.priv, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']),
+      crypto.subtle.importKey('jwk', otherPub, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
+    ]);
+    const aesKey = await crypto.subtle.deriveKey({ name: 'ECDH', public: pubKey }, privKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    sharedCache.set(convId, aesKey);
+    return aesKey;
+  }
+  async function encrypt(convId, otherUid, text) {
+    try {
+      const key = await getSharedKey(convId, otherUid);
+      if (!key) return null;
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text));
+      return { v: 1, iv: b64(iv), ct: b64(ct) };
+    } catch (e) { return null; }
+  }
+  async function decrypt(convId, otherUid, enc) {
+    try {
+      const key = await getSharedKey(convId, otherUid);
+      if (!key) return '🔒 הודעה מוצפנת';
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(enc.iv) }, key, unb64(enc.ct));
+      return new TextDecoder().decode(pt);
+    } catch (e) { return '🔒 הודעה מוצפנת (מפתח שונה במכשיר זה)'; }
+  }
+  return { ensureMyKeys, getSharedKey, encrypt, decrypt };
+})();
+try { onAuthStateChanged(auth, u => { if (u) dmE2EE.ensureMyKeys().catch(() => {}); }); } catch (e) {}
+
 // פתיחת שיחה: מחליפה את הרשימה (כמו בטלגרם)
 async function dmOpenConv(convId, otherUid, otherName, prefill, refObj) {
   dmCleanupThread();
@@ -20544,7 +20784,7 @@ async function dmOpenConv(convId, otherUid, otherName, prefill, refObj) {
       <button type="button" class="tg-round" onclick="dmShowList()" aria-label="חזרה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
       <div class="tg-thread-who">
         <span class="tg-head-title">${escHtml(otherName || 'משתמש')}</span>
-        <span class="tg-thread-sub">הודעה פרטית</span>
+        <span class="tg-thread-sub" id="dm-thread-sub">הודעה פרטית</span>
       </div>
       ${dmAvatarHTML(otherName || 'משתמש', otherUid, 'tg-avatar-sm')}
     </header>
@@ -20595,10 +20835,21 @@ async function dmOpenConv(convId, otherUid, otherName, prefill, refObj) {
       }
     });
   }
+  dmE2EE.getSharedKey(convId, otherUid).then(k => {
+    const sub = document.getElementById('dm-thread-sub');
+    if (sub && dmActiveConv && dmActiveConv.convId === convId && k) sub.textContent = '🔒 מוצפן מקצה לקצה';
+  }).catch(() => {});
   let initialLoad = true;
-  dmThreadUnsub = onValue(ref(db, `website/dms/${convId}/messages`), snap => {
+  dmThreadUnsub = onValue(ref(db, `website/dms/${convId}/messages`), async snap => {
     const val = snap.val() || {};
-    dmThreadMessages = Object.entries(val).map(([id, m]) => Object.assign({ _id: id }, m)).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+    const list = Object.entries(val).map(([id, m]) => Object.assign({ _id: id }, m)).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+    await Promise.all(list.map(async m => {
+      if (m && m.enc && m.enc.iv && m.enc.ct && !m._dec) {
+        m.text = await dmE2EE.decrypt(convId, otherUid, m.enc);
+        m._dec = true;
+      }
+    }));
+    dmThreadMessages = list;
     dmRenderThread(initialLoad);
     initialLoad = false;
     markReadNow();
@@ -20786,7 +21037,7 @@ function dmMessagesHTML() {
       </div>`;
     })() : '';
     return `${sep}<div class="tg-msg ${mine ? 'mine' : 'theirs'}" data-mid="${escHtml(m._id || '')}" data-mine="${mine ? '1' : '0'}">
-      <div class="tg-bubble${m.img ? ' has-img' : ''}${hasAudio ? ' has-voice' : ''}${refOk ? ' has-ref' : ''}${mt ? ' has-meet' : ''}">${refHTML}${meetHTML}${keyReqHTML}${keyGrantHTML}${pdfMsgHTML}${m.img && /^data:image\/(jpeg|png|webp|gif);base64,/.test(m.img) ? `<img class="tg-img" src="${escHtml(m.img)}" alt="" loading="lazy" onclick="dmViewImg(this.src)">` : ''}${voiceHTML}${m.text ? `${dmRichHTML(m.text)}` : ''}<span class="tg-msg-time">${dmTime(m.timestamp)}${tickHTML}</span></div>
+      <div class="tg-bubble${m.img ? ' has-img' : ''}${hasAudio ? ' has-voice' : ''}${refOk ? ' has-ref' : ''}${mt ? ' has-meet' : ''}">${refHTML}${meetHTML}${keyReqHTML}${keyGrantHTML}${pdfMsgHTML}${m.img && /^data:image\/(jpeg|png|webp|gif);base64,/.test(m.img) ? `<img class="tg-img" src="${escHtml(m.img)}" alt="" loading="lazy" onclick="dmViewImg(this.src)">` : ''}${voiceHTML}${m.text ? `${dmRichHTML(m.text)}` : ''}<span class="tg-msg-time">${m.enc ? '<span title="מוצפן מקצה לקצה">🔒 </span>' : ''}${dmTime(m.timestamp)}${tickHTML}</span></div>
     </div>`;
   }).join('');
 }
@@ -20811,13 +21062,19 @@ async function dmSendCurrent() {
     for (let k = 0; k < imgs.length; k++) {
       await push(ref(db, `website/dms/${convId}/messages`), { from: u.uid, fromName: myName, text: '', img: imgs[k], timestamp: now + k });
     }
+    let sentEnc = false;
     if (text || refObj) {
-      const msgRec = { from: u.uid, fromName: myName, text: text.slice(0, 1000), timestamp: now + imgs.length };
+      const plain = text.slice(0, 1000);
+      const enc = plain ? await dmE2EE.encrypt(convId, otherUid, plain) : null;
+      sentEnc = !!enc;
+      const msgRec = enc
+        ? { from: u.uid, fromName: myName, text: '', enc, timestamp: now + imgs.length }
+        : { from: u.uid, fromName: myName, text: plain, timestamp: now + imgs.length };
       if (refObj) msgRec.refImg = refObj.img;
       await push(ref(db, `website/dms/${convId}/messages`), msgRec);
     }
     if (typeof trackEvent === 'function') trackEvent('dm_send');
-    const last = text ? text.slice(0, 60) : '📷 תמונה';
+    const last = sentEnc ? '🔒 הודעה מוצפנת' : (text ? text.slice(0, 60) : '📷 תמונה');
     await update(ref(db, `website/user_dms/${u.uid}/${convId}`), { otherUid, otherName, lastText: last, lastTime: now, unread: false });
     await update(ref(db, `website/user_dms/${otherUid}/${convId}`), { otherUid: u.uid, otherName: myName, lastText: last, lastTime: now, unread: true });
   } catch (e) {
@@ -24822,7 +25079,12 @@ window.selectLanguage = selectLanguage;
 // תרגום ממשק לאנגלית (רק סרגל עליון + סרגלי צד — לא תוכן משתמשים)
 // ==========================================
 function getUiLang() {
-  try { return localStorage.getItem('user_language') || 'he'; } catch (e) { return 'he'; }
+  try {
+    const chosen = localStorage.getItem('user_language_chosen');
+    const saved = localStorage.getItem('user_language');
+    if (chosen === '1' && saved === 'he') return 'he';
+    return 'en';
+  } catch (e) { return 'en'; }
 }
 
 // מילון: מחרוזת עברית מדויקת -> אנגלית. רק מחרוזות שמופיעות כאן מתורגמות,
@@ -25238,13 +25500,60 @@ Object.assign(UI_EN, {
   'גיל': 'Age', 'מיקום': 'Location', 'תאריך': 'Date', 'גודל': 'Size', 'האחרונים': 'Newest', 'הפופולארים': 'Most popular', 'הישנים': 'Oldest',
   // תיאורי כפתורים (title / aria-label)
   'לוגו האתר - חזרה לדף הבית': 'Site logo - back to home', 'מצב בהיר / כהה': 'Light / dark mode', 'מעבר בין מצב בהיר לכהה': 'Toggle light and dark mode', 'חיפוש באתר': 'Search the site',
+  // גיבור האתר, עוזר האתר והעלאה
+  'תשאלו, תשתפו, תגלו': 'Ask, Share, Discover',
+  'מצאו מוצרים, שאלו את העוזר החכם או העלו מודעה לשוק בשנייה.': 'Find products, ask the smart assistant, or post a listing in a second.',
+  'שאלו כל דבר או כתבו / לפרסום מהיר...': 'Ask anything or type / for quick post...',
+  'תפריט מהיר': 'Quick menu',
+  'שאל עוזר': 'Ask assistant',
+  'פרסום מודעה חדשה': 'Post a new listing',
+  'שליחה לצ׳אט': 'Send to chat',
+  'עוזר האתר': 'Site Assistant',
+  'עוזר האתר (Ctrl+K)': 'Site Assistant (Ctrl+K)',
+  'היסטוריית שיחות': 'Chat history',
+  'שיחה חדשה': 'New chat',
+  'סגירה': 'Close',
+  'שאלו כל דבר… למשל: קח אותי לקומיקס': 'Ask anything… e.g. take me to comics',
+  'התחילו שיחה': 'Start a conversation',
+  'מה קורה? תארו מה מוכרים או משתפים…': "What's up? Describe what you're selling or sharing…",
   'שפה / Language': 'Language', 'בחירת שפה / Language': 'Choose language', 'משימות והתקדמות באתר': 'Tasks & progress', 'הפיד שלי — מי שאני עוקב': 'My feed — people I follow', 'התראות': 'Notifications',
   'קיצורי תוכן': 'Content shortcuts', 'כל הקטגוריות': 'All categories', 'מידע אישי — סטטיסטיקות שלך': 'Personal info — your stats', 'גרור לשנות מיקום': 'Drag to move',
   'ניווט ראשי': 'Main navigation', 'העלאה': 'Upload', 'הצג תפריט תחתון': 'Show bottom menu', 'ניווט מהיר': 'Quick navigation', "הסתר צ'אט": 'Hide chat', 'מחק לגמרי': 'Delete completely',
   'מסך מלא': 'Full screen', 'הצגת הסיסמה': 'Show password', 'תפריט נגישות — פתיחת הגדרות נגישות ותצוגה': 'Accessibility menu — open accessibility and display settings',
   'סגירת הגדרות הנגישות': 'Close accessibility settings', 'הקטנת גודל טקסט': 'Decrease text size', 'הגדלת גודל טקסט': 'Increase text size', 'הקטנת מרווח שורות': 'Decrease line spacing',
   'הגדלת מרווח שורות': 'Increase line spacing', 'הקטנת מרווח אותיות': 'Decrease letter spacing', 'הגדלת מרווח אותיות': 'Increase letter spacing', 'שם משתמש': 'Username', 'סיסמה': 'Password',
-  'הקלד הודעה...': 'Type a message...', 'שם או כינוי': 'Name or nickname', 'שם (אופציונלי)': 'Name (optional)'
+  'הקלד הודעה...': 'Type a message...', 'שם או כינוי': 'Name or nickname', 'שם (אופציונלי)': 'Name (optional)',
+  // פרומו עליון, ניווט עליון, פילטרים וכרטיסי שוק
+  'מבצע חודשי — 30% הנחה במנוי באתר': 'Monthly Promo — 30% Off Site Subscription',
+  'ימים': 'Days', 'שעות': 'Hours', 'דקות': 'Mins', 'שניות': 'Secs',
+  'למסלולי המנוי ←': 'View Plans →', 'זמן שנותר למבצע החודשי': 'Time left for monthly promo', 'סגירת שורת המבצע': 'Close promo banner',
+  'שוק': 'Market', 'חשבון': 'Account', 'עוד ▾': 'More ▾', 'שפה': 'Lang', 'פרטי': 'DM', 'זמן': 'Time', 'הרשמה': 'Sign up',
+  'חיפוש': 'Search', 'העגלה שלי': 'My Cart', 'הצעות מחיר': 'Offers', 'העלאת מודעה': 'New Post',
+  'דיווח על תקלה או בעיה באתר': 'Report a Bug', 'הודעות פרטיות (DM)': 'Direct Messages (DM)', 'סינון לפי זמן': 'Filter by Time',
+  'יצירת חשבון חינם': 'Create Free Account', 'חשבון משתמש': 'User Account',
+  'שאלה ופרסום מהיר': 'Quick Ask & Post', 'שאלה  מהיר': 'Quick Ask & Post', 'בחירת מודל': 'Select Model',
+  '⚡ Gemini 3.5 Flash-Lite (ברירת מחדל)': '⚡ Gemini 3.5 Flash-Lite (Default)', 'Gemini 3.5 Flash-Lite (ברירת מחדל)': 'Gemini 3.5 Flash-Lite (Default)',
+  '🧠 SmolLM2 (חינמי ומהיר)': '🧠 SmolLM2 (Free & Fast)', 'SmolLM2 (חינמי ומהיר)': 'SmolLM2 (Free & Fast)',
+  '✨ עוזר האתר (מיידי)': '✨ Site Assistant (Instant)', 'עוזר האתר (מיידי)': 'Site Assistant (Instant)',
+  'רעיונות למוצרים, מודלי 3D ומוצרים מיוחדים מהקהילה': 'Product Ideas, 3D Models & Special Community Finds',
+  'Product Ideas, מודלי 3D ומוצרים מיוחדים מהקהילה': 'Product Ideas, 3D Models & Special Community Finds',
+  '+ העלה רעיון': '+ Post Idea', 'הכול': 'All', 'חדש': 'New', 'הנחה': 'Discount', 'מחיר': 'Price',
+  'סגירת פתיח': 'Close intro', 'סינון ומיון': 'Filter & Sort',
+  'מודעה נעולה': 'Locked Listing', '↻ גררו 360°': '↻ Drag 360°', 'גררו 360°': 'Drag 360°',
+  'תמונת GIF מונפשת': 'Animated GIF', 'מודל תלת־מימד (3D) אינטראקטיבי': 'Interactive 3D Model', 'משתמש מאומת': 'Verified User',
+  'מודעה נעולה למנויי VIP — לחצו לפתיחה ושדרוג המנוי כדי לצפות בכל הפרטים והקבצים': 'Locked for VIP members — click to open and upgrade to view full details & files',
+  'מודל תלת־מימד אינטראקטיבי — גררו עם העכבר כדי לסובב 360°': 'Interactive 3D model — drag with mouse to rotate 360°',
+  'ניהול': 'Manage', 'AI חינמי': 'Free AI', 'צ׳אט ציבורי': 'Public Chat', 'עוזר AI חינמי': 'Free AI Assistant',
+  'נועה': 'Noa', 'דניאל': 'Daniel', 'רוני': 'Roni', 'הילה רוזן': 'Hila Rosen', 'מאיה כהן': 'Maya Cohen',
+  'נוטרי 3D': 'Nutri 3D', 'סטודיו 3D': 'Studio 3D', 'סופר 3D': 'Super 3D', 'טבע 3D': 'Nature 3D', 'שף 3D': 'Chef 3D',
+  'חיישן תנועה ומכ״ם חכם לבית': 'Smart Home Motion & Radar Sensor',
+  'סורק תלת־מימד קומפקטי לשולחן': 'Compact Desktop 3D Scanner',
+  'מנורת טבעת חכמה לשולחן': 'Smart Desk Ring Lamp',
+  'שולחן עץ עגול מעוצב מאיקאה, כחדש': 'IKEA Round Wooden Dining Table, Like New',
+  'דונאט תלת־מימדי': '3D Glazed Donut', 'תפוח עץ תלת־מימדי': '3D Red Apple', 'במבוק טבעי תלת־מימדי': '3D Natural Bamboo',
+  'חלב טרי 3% בקרטון': 'Fresh 3% Milk Carton', 'שיבולת שועל מלאה': 'Whole Rolled Oats',
+  'יוגורט ביו טבעי 1.5%': 'Natural Bio Yogurt 1.5%', 'המבורגר תלת־מימדי': '3D Classic Burger',
+  'GIF דוגמה': 'Sample GIF', 'קק״ל (3D דוגמה)': 'kcal (3D Sample)', 'קק״ל (סובבו לאחור)': 'kcal (Rotate to back)'
 });
 UI_EN_PATTERNS.push(
   [/([\d,]+)\s*גלריות/g, '$1 galleries'],
@@ -25332,10 +25641,13 @@ Object.assign(UI_EN, { 'מינימום': 'Minimum', 'מקסימום': 'Maximum' 
 let __uiTranslating = false;
 // לא נוגעים בקוד עצמו. הודעות משתמשים/תוכן מוגנים ממילא כי המילון מתרגם
 // רק מחרוזות מוכרות של הממשק — תוכן חופשי שהמשתמשים כתבו לא מופיע במילון.
-const UI_SKIP_SEL = 'script, style';
+const UI_SKIP_SEL = 'script, style, #bw-lnav';
 function translateChromeToEnglish() {
   if (getUiLang() !== 'en') return;
   document.documentElement.setAttribute('data-lang', 'en');
+  document.documentElement.lang = 'en';
+  document.documentElement.dir = 'ltr';
+  if (/[\u0590-\u05FF]/.test(document.title)) document.title = 'Marketplace · Product Ideas';
   __uiTranslating = true;
   try {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
@@ -25365,6 +25677,10 @@ function translateChromeToEnglish() {
         if (re.test(v)) { v = v.replace(re, rep); changed = true; }
       }
       if (changed) n.nodeValue = v;
+    });
+    document.querySelectorAll('option').forEach(opt => {
+      const k = (opt.textContent || '').trim();
+      if (k && Object.prototype.hasOwnProperty.call(UI_EN, k)) opt.textContent = UI_EN[k];
     });
     // כותרות ותיאורי כפתורים (title / aria-label)
     document.querySelectorAll('[title], [aria-label]').forEach(el => {
@@ -25946,25 +26262,25 @@ let _proPlanIdx = 0;
 const PRO_PLANS = [
   {
     id: 'yearly',
-    badge: '20% הנחה לשנה הראשונה',
-    name: 'שנתי',
+    badge: '20% off the first year',
+    name: 'Yearly',
     oldPrice: '₪254.90',
     price: '₪204.90',
-    sub: 'לשנה אחת, ואז ₪254.90',
-    summary: 'שנה ראשונה ₪204.90, ואז ₪254.90 לשנה',
-    cta: 'קבל שנה ב-₪204.90',
-    fine: 'חיוב ₪204.90 היום. מתחדש ב-₪254.90 לשנה. ניתן לבטל בכל עת בהגדרות.'
+    sub: 'For one year, then ₪254.90',
+    summary: 'First year ₪204.90, then ₪254.90 per year',
+    cta: 'Get a year for ₪204.90',
+    fine: 'Charged ₪204.90 today. Renews at ₪254.90 per year. Cancel anytime in settings.'
   },
   {
     id: 'monthly',
-    badge: '3 ימי ניסיון חינם',
-    name: 'חודשי',
+    badge: '3-day free trial',
+    name: 'Monthly',
     oldPrice: '',
     price: '₪39.90',
-    sub: 'לחודש',
-    summary: '3 ימי ניסיון חינם, ואז ₪39.90 לחודש',
-    cta: 'התחל מנוי חודשי ב-₪39.90',
-    fine: '3 ימי ניסיון חינם, ולאחר מכן חיוב ₪39.90 לחודש. ניתן לבטל בכל עת בהגדרות.'
+    sub: 'per month',
+    summary: '3-day free trial, then ₪39.90 per month',
+    cta: 'Start monthly for ₪39.90',
+    fine: '3-day free trial, then ₪39.90 per month. Cancel anytime in settings.'
   }
 ];
 function proPickPlan(idx) {
@@ -26014,14 +26330,14 @@ function shopListHTML() {
     <div class="pp-desk-wrap">
       <div class="pp-desk-main">
         <div class="pp-deal-head">
-          <h2>שדרג לחשבון פרימיום</h2>
+          <h2>Upgrade to Premium</h2>
           <p id="pp-deal-sum">${cur.summary}</p>
         </div>
         <ul class="pp-desk-perks">
-          <li>✓ גישה מלאה למדריכי PDF, סרטונים וקבצי 3D</li>
-          <li>✓ קידום מודעות ודוחות מכירות, הוצאות ורווח</li>
-          <li>✓ תג VIP מיוחד בפרופיל ובשוק</li>
-          <li>✓ גלישה נקייה ללא פרסומות</li>
+          <li>✓ Full access to PDF guides, videos and 3D files</li>
+          <li>✓ Listing promotion, sales reports, expenses and profit</li>
+          <li>✓ Special VIP badge on your profile and in the market</li>
+          <li>✓ Ad-free browsing</li>
         </ul>
         <div class="pp-deal-plans">
           ${PRO_PLANS.map((p, i) => `<button type="button" class="pp-deal-plan${i === _proPlanIdx ? ' on' : ''}" onclick="proPickPlan(${i})">
@@ -26042,10 +26358,10 @@ function shopListHTML() {
         <button type="button" class="pp-deal-cta" id="pp-cta-btn" onclick="proStartTrial()">${cur.cta}</button>
         <p class="pp-deal-fine" id="pp-deal-fine">${cur.fine}</p>
         <nav class="pp-deal-foot">
-          <a href="#" onclick="event.preventDefault(); if(typeof showCopyToast==='function') showCopyToast('אין רכישות קודמות לשחזור')">שחזור רכישה</a>
-          <a href="#" onclick="event.preventDefault(); shopGo('checkout')">מימוש קוד</a>
-          <a href="#" onclick="event.preventDefault(); termsOpen()">תנאי שימוש</a>
-          <a href="#" onclick="event.preventDefault(); openLegal('privacy')">מדיניות פרטיות</a>
+          <a href="#" onclick="event.preventDefault(); if(typeof showCopyToast==='function') showCopyToast('No previous purchases to restore')">Restore purchase</a>
+          <a href="#" onclick="event.preventDefault(); shopGo('checkout')">Redeem code</a>
+          <a href="#" onclick="event.preventDefault(); termsOpen()">Terms of use</a>
+          <a href="#" onclick="event.preventDefault(); openLegal('privacy')">Privacy policy</a>
         </nav>
       </div>
       <aside class="pp-desk-hero" aria-hidden="true">
@@ -28710,14 +29026,14 @@ function toggleSiteTheme() {
 }
 // מצב תצוגה: בהיר / כהה / לפי המכשיר (מתעדכן לבד כשהמכשיר עובר בין בהיר לכהה)
 function setSiteTheme(mode) {
-  if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'dark';
+  if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'light';
   window.__deskThemeManual = true;
   document.documentElement.dataset.themeMode = mode;
   try { localStorage.setItem('site_theme', mode); } catch (e) {}
   applySiteTheme();
 }
 function applySiteTheme() {
-  let mode = document.documentElement.dataset.themeMode || 'dark';
+  let mode = document.documentElement.dataset.themeMode || 'light';
   const dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   const dc = document.getElementById('dark-css'); if (dc) { if (!dc.getAttribute('href')) dc.href = dc.dataset.href; dc.media = dark ? 'all' : 'not all'; }
   document.documentElement.classList.toggle('theme-dark', dark);
@@ -28860,25 +29176,27 @@ function deskMegaToggle() {
     el.className = 'desk-mega';
     el.innerHTML = `<div class="dm-bd" onclick="deskMegaClose()"></div>
       <div class="dm-panel" role="dialog" aria-label="תפריט האתר">
-        <div class="dm-cols">
-          <div class="dm-col dm-feat">
+        <div class="dm-cols dm-lov">
+          <div class="dm-col dm-col-plain">
+            <div class="dm-sec-h">גלו באתר</div>
             <button type="button" class="dm-fitem" onclick="deskMegaClose(); mkPubOpen()"><b>פרסום מודעה</b><small>העלאת מודעה חדשה לשוק תוך דקה</small></button>
             <button type="button" class="dm-fitem" onclick="deskMegaClose(); mtTab('home')"><b>השוק — כל המודעות</b><small>יד 2, השכרה, עסקים, פרויקטים ואחסון</small></button>
             <button type="button" class="dm-fitem" onclick="deskMegaClose(); mtTab('deals')"><b>עסקאות והקניות שלי</b><small>מעקב אחר עסקאות, הצעות מחיר וקניות</small></button>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); mtTab('feed')"><b>במעקב</b><small>עדכונים ומודעות ממי שאתם עוקבים אחריו</small></button>
           </div>
-          <div class="dm-col dm-links">
-            <button type="button" onclick="deskMegaClose(); mtTab('feed')">במעקב</button>
-            <button type="button" onclick="deskMegaClose(); if(typeof svdOpen==='function')svdOpen()">שמורים</button>
-            <button type="button" onclick="deskMegaClose(); openMessages()">הודעות</button>
-            <button type="button" onclick="deskMegaClose(); mtTab('details')">אישי</button>
-            <button type="button" onclick="deskMegaClose(); if(typeof openLikesDrawer==='function')openLikesDrawer()">הלייקים שלי</button>
+          <div class="dm-col dm-col-plain">
+            <div class="dm-sec-h">&nbsp;</div>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); if(typeof svdOpen==='function')svdOpen()"><b>שמורים</b><small>מודעות ומוצרים ששמרתם לאחר כך</small></button>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); openMessages()"><b>הודעות</b><small>שיחות ישירות עם מוכרים וקונים</small></button>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); mtTab('details')"><b>אישי</b><small>הפרופיל, המודעות וההגדרות שלכם</small></button>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); if(typeof openLikesDrawer==='function')openLikesDrawer()"><b>הלייקים שלי</b><small>כל מה שאהבתם באתר במקום אחד</small></button>
           </div>
-          <div class="dm-col dm-links">
-            <button type="button" onclick="deskMegaClose(); navigateToPage('page-subscription-main')"><span>מנוי</span><em class="dm-badge">מומלץ</em></button>
-            <button type="button" onclick="deskMegaClose(); if(typeof openHistoryDrawer==='function')openHistoryDrawer()">היסטוריית צפייה</button>
-            <button type="button" onclick="deskMegaClose(); if(typeof openOffersPanel==='function')openOffersPanel()">הצעות</button>
-            <button type="button" onclick="deskMegaClose(); if(typeof homeDateFilterOpen==='function')homeDateFilterOpen()">סינון לפי זמן</button>
-            <button type="button" onclick="deskMegaClose(); openSiteSearch()">חיפוש באתר</button>
+          <div class="dm-col dm-col-hi">
+            <div class="dm-sec-h">כלים ושימושים</div>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); navigateToPage('page-subscription-main')"><b>מנוי באתר <em class="dm-badge">מומלץ</em></b><small>קידום מודעות, חשיפה מוגברת והטבות</small></button>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); openSiteSearch()"><b>חיפוש חכם</b><small>מצאו אנשים, קבוצות, מודעות ועמודים</small></button>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); if(typeof homeDateFilterOpen==='function')homeDateFilterOpen()"><b>סינון לפי זמן</b><small>הצגת מודעות מהיום, השבוע או החודש</small></button>
+            <button type="button" class="dm-fitem" onclick="deskMegaClose(); if(typeof openOffersPanel==='function')openOffersPanel()"><b>הצעות מחיר</b><small>ניהול הצעות שנשלחו והתקבלו</small></button>
           </div>
         </div>
       </div>`;
@@ -29191,38 +29509,15 @@ Object.assign(window, { pd2MoreOpen, pd2MoreDo });
 window.pd2ActionsHTML = pd2ActionsHTML;
 
 
-// ============================================================
-// שפה לפי מדינה: מי שגולש מחוץ לישראל (גם דרך VPN) — האתר מוצג באנגלית
-// רק אם הגולש לא בחר שפה בעצמו. בחירה ידנית תמיד גוברת.
-// ============================================================
+// ברירת מחדל גלובלית: האתר באנגלית לכולם (אלא אם הגולש בחר עברית ידנית)
 (function autoLanguageByCountry() {
-  let chosen = null, auto = null;
-  try { chosen = localStorage.getItem('user_language_chosen'); auto = localStorage.getItem('user_language_auto'); } catch (e) { return; }
-  if (chosen === '1') return;
-  const apply = (country) => {
-    if (!country) return;
-    const cur = getUiLang();
-    if (country !== 'IL' && cur !== 'en') {
-      try { localStorage.setItem('user_language', 'en'); localStorage.setItem('user_language_auto', '1'); } catch (e) {}
-      try { if (typeof renderPage === 'function') renderPage(); } catch (e) {}
-      translateChromeToEnglish();
-    } else if (country === 'IL' && auto === '1' && cur === 'en') {
-      // חזר לישראל (בלי VPN) ולא בחר אנגלית בעצמו — חוזרים לעברית
-      try { localStorage.setItem('user_language', 'he'); localStorage.removeItem('user_language_auto'); } catch (e) {}
-      try { location.reload(); } catch (e) {}
-    }
-  };
-  // תוצאה שמורה לשעה — כדי לא לשאול בכל טעינה
   try {
-    const c = JSON.parse(localStorage.getItem('geo_country') || 'null');
-    if (c && c.cc && Date.now() - c.t < 3600e3) { apply(c.cc); return; }
+    if (localStorage.getItem('user_language_chosen') === '1' && localStorage.getItem('user_language') === 'he') return;
+    localStorage.setItem('user_language', 'en');
+    document.documentElement.lang = 'en';
+    document.documentElement.dir = 'ltr';
+    if (typeof translateChromeToEnglish === 'function') translateChromeToEnglish();
   } catch (e) {}
-  const save = (cc) => { try { localStorage.setItem('geo_country', JSON.stringify({ cc, t: Date.now() })); } catch (e) {} apply(cc); };
-  const withTimeout = (url, ms) => Promise.race([fetch(url, { cache: 'no-store' }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
-  withTimeout('https://api.country.is/', 3500)
-    .then(r => r.json()).then(d => { if (d && d.country) save(String(d.country).toUpperCase()); else throw new Error('no country'); })
-    .catch(() => withTimeout('https://ipapi.co/country/', 3500).then(r => r.text())
-      .then(t => { const cc = String(t || '').trim().toUpperCase(); if (/^[A-Z]{2}$/.test(cc)) save(cc); }).catch(() => {}));
 })();
 
 
@@ -32746,6 +33041,7 @@ function adsAdminHTML() {
       <input id="ad-btn" maxlength="16" placeholder="טקסט הכפתור (למשל: לפרטים)">
       <button type="button" class="ads-add" onclick="adsAdd()">הוספת פרסומת</button>
       <button type="button" class="ads-prev" onclick="adsPreview()">תצוגה מקדימה</button>
+      ${adsList.length ? `<button type="button" class="ads-del" onclick="adsDeleteAll()">מחיקת כל הפרסומות (${adsList.length})</button>` : ''}
     </div>
     <div class="ads-list">${rows}</div>
     <div class="ads-reqs" id="ads-reqs">${adReqsHTML()}</div>
@@ -32774,7 +33070,18 @@ async function adsDelete(id) {
   if (!confirm('למחוק את הפרסומת?')) return;
   try { await set(ref(db, 'website/ads/' + id), null); showCopyToast('הפרסומת נמחקה'); } catch (e) { showCopyToast('לא הצלחנו למחוק'); }
 }
-Object.assign(window, { adsAdd, adsDelete, adsPreview });
+async function adsDeleteAll() {
+  if (!isAdmin()) return;
+  if (!confirm('למחוק את כל הפרסומות הפעילות באתר לצמיתות?')) return;
+  try {
+    await set(ref(db, 'website/ads'), null);
+    adsList = [];
+    try { localStorage.removeItem('ads_cache'); } catch (e) {}
+    adsAdminRefresh();
+    showCopyToast('כל הפרסומות נמחקו');
+  } catch (e) { showCopyToast('לא הצלחנו למחוק — ודאו שאתם מחוברים כמנהל'); }
+}
+Object.assign(window, { adsAdd, adsDelete, adsDeleteAll, adsPreview });
 
 // ============================================================
 // פרסום באתר: משבצת "ממומן" בולטת (במחשב בעמודה הימנית, במובייל בעמוד הבית) + חלון למפרסמים:
@@ -32960,7 +33267,62 @@ function mTabsActive() {
     const top = document.createElement('div');
     top.className = 'site-top';
     top.dataset.active = active; top.dataset.mode = mode;
-    top.innerHTML = typeof storiesBarHTML === 'function' ? storiesBarHTML() : '';
+function lvHeroHTML() {
+  return `<section class="lv-hero" aria-label="שאלה ופרסום מהיר">
+    <h1 class="lv-hero-t">תשאלו, תשתפו, תגלו</h1>
+    <p class="lv-hero-s">מצאו מוצרים, שאלו את העוזר החכם או העלו מודעה לשוק בשנייה.</p>
+    <form class="lv-ask" onsubmit="event.preventDefault(); lvHeroSubmit();">
+      <input id="lv-ask-in" class="lv-ask-in" type="text" placeholder="Quick post: first line is the title, then details..." autocomplete="off">
+      <div class="lv-q-row">
+        <input id="lv-q-img" type="file" accept="image/*" multiple hidden onchange="lvQuickCount(this)">
+        <button type="button" class="lv-q-photos" onclick="document.getElementById('lv-q-img').click()">Add photos</button>
+        <span id="lv-q-count" class="lv-q-count"></span>
+        <button type="button" class="lv-q-send" onclick="lvQuickPost()">Send</button>
+      </div>
+      <div class="lv-ask-bar">
+        <div class="lv-ask-r">
+          <button type="button" class="lv-plus" onclick="mkPubOpen()" title="פרסום מודעה חדשה" aria-label="פרסום מודעה חדשה">+</button>
+          <select id="lv-ask-model" class="lv-model-sel" aria-label="בחירת מודל" onchange="if(window._siteAiSetMode)window._siteAiSetMode(this.value);const s=document.getElementById('site-ai-model');if(s)s.value=this.value;">
+            <option value="gemini" selected>⚡ Gemini 3.5 Flash-Lite (ברירת מחדל)</option>
+            <option value="webllm">🧠 SmolLM2 (חינמי ומהיר)</option>
+            <option value="site">✨ עוזר האתר (מיידי)</option>
+          </select>
+          <button type="button" class="lv-chip" onclick="deskMegaToggle()">תפריט מהיר</button>
+        </div>
+        <div class="lv-ask-l">
+          <button type="button" class="lv-mode" onclick="if(typeof window._siteAiToggle==='function')window._siteAiToggle(true);else if(typeof askOpen==='function')askOpen()">שאל עוזר</button>
+          <button type="submit" class="lv-send" title="שליחה לצ׳אט" aria-label="שליחה לצ׳אט"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
+        </div>
+      </div>
+    </form>
+  </section>`;
+}
+function lvHeroSubmit() {
+  const inp = document.getElementById('lv-ask-in');
+  const q = inp ? inp.value.trim() : '';
+  if (q.startsWith('/')) { if (typeof mkPubOpen === 'function') mkPubOpen(); return; }
+  if (typeof window._siteAiToggle === 'function') {
+    window._siteAiToggle(true);
+    if (q) {
+      if (inp) inp.value = '';
+      setTimeout(() => {
+        const aiIn = document.getElementById('site-ai-in');
+        if (aiIn) aiIn.value = q;
+        if (typeof window._siteAiSend === 'function') window._siteAiSend();
+      }, 60);
+    }
+  } else if (typeof askOpen === 'function') {
+    askOpen();
+    if (q && typeof askSend === 'function') {
+      if (inp) inp.value = '';
+      setTimeout(() => askSend(q), 80);
+    }
+  } else if (typeof openSiteSearch === 'function') {
+    openSiteSearch();
+  }
+}
+window.lvHeroSubmit = lvHeroSubmit;
+    top.innerHTML = (mode === 'd' ? lvHeroHTML() : '') + (typeof storiesBarHTML === 'function' ? storiesBarHTML() : '');
     mc.prepend(top);
     if (typeof avatarHydrate === 'function') avatarHydrate(top);
     const on = top.querySelector('.hx-tab.on');
@@ -33359,11 +33721,8 @@ Object.assign(window, { walletOpen, walletClose });
     Object.keys(live).forEach(k => { if (live[k]) held[k] = live[k]; });
     if (held.a11y && !a11yHome && held.a11y.parentElement) a11yHome = held.a11y.parentElement;
     const wrap = [...mc.querySelectorAll('.cmp-wrap')].find(w => w.offsetParent);
-    if (!held.wallet) held.wallet = walletPillEl();
-    if (!held.ticket) held.ticket = ticketPillEl(); else ticketPillPaint(held.ticket);
-    if (!held.prize) held.prize = prizePillEl();
     const isDesk = window.innerWidth >= 701;
-    const btns = (isDesk ? ['dm', 'chat', 'a11y', 'ticket', 'prize', 'wallet', 'ai'] : ['dm', 'chat', 'a11y', 'wallet', 'ticket', 'prize']).map(k => held[k]).filter(Boolean);
+    const btns = (isDesk ? ['dm', 'chat', 'a11y', 'ai'] : ['dm', 'chat', 'a11y']).map(k => held[k]).filter(Boolean);
     if (isDesk) {
       let col = document.getElementById('desk-fabs-col');
       if (!col) { col = document.createElement('div'); col.id = 'desk-fabs-col'; col.className = 'desk-fabs-col'; document.body.appendChild(col); }
@@ -33671,7 +34030,7 @@ const ASK_FAQ = [
   [/הצעת מחיר|להציע מחיר|מיקוח/, 'בעמוד של מוצר יש כפתור "הצעה" — שולחים הצעת מחיר למוכר וממשיכים במשא ומתן ב"הצעות".', ['ההצעות', () => openOffersPanel()]],
   [/חיפוש|לחפש|איפה/, 'החיפוש מחפש בכל האתר — תמונות, קומיקס, מוצרים, פורומים וחדשות.', ['פתיחת חיפוש', () => openSiteSearch()]]
 ];
-const ASK_SUGG = ['תמליץ לי על משהו', 'מה חדש באתר?', 'קח אותי לקומיקס', 'אני רוצה להעלות תמונה', 'איך מוכרים מוצר?', 'מה זה ריפוסט?', 'תפתח את ההודעות'];
+const ASK_SUGG = ['מה חם בשוק?', 'מצא לי משהו עד ₪500', 'כמה ניקוד וכרטיסים יש לי?', 'תעלה לי מודעה חדשה', 'הראה מודעות מהיום', 'עבור למצב בהיר', 'פתח את ההודעות'];
 let askLog = [];
 let askActs = [];
 let askId = '';
@@ -33707,9 +34066,10 @@ function askHistoryClear() {
 }
 // קיצורי דרך מהירים — שורה קבועה מעל שדה הכתיבה
 const ASK_QUICK = [
-  ['העלאת תמונה', () => slashStart('photos')], ['הודעות', () => openMessages()],
-  ['שמורים', () => openSavedModal()], ['לייקים', () => openLikesDrawer()], ['חיפוש', () => openSiteSearch()],
-  ['השוק', () => mktGo('all')]
+  ['פרסום מודעה', () => mkPubOpen()], ['הניקוד שלי', () => walletOpen()],
+  ['הגרלה ופרסים', () => raffleOpen('prizes')], ['מודעות מהיום', () => { if (typeof homeDateSetTab === 'function') homeDateSetTab('day'); }],
+  ['בהיר / כהה', () => { const d = document.documentElement.classList.contains('theme-dark'); if (typeof setSiteTheme === 'function') setSiteTheme(d ? 'light' : 'dark'); }],
+  ['הודעות', () => openMessages()]
 ];
 function askQuick(i) {
   const q = ASK_QUICK[i]; if (!q) return;
@@ -33717,9 +34077,45 @@ function askQuick(i) {
   askSave(); askRender();
   setTimeout(() => { askClose(); try { q[1](); } catch (e) {} }, 350);
 }
+function askSiteActions(t) {
+  if (/(כמה|מה).*(ניקוד|נקודות|יתרה|כרטיס|הגרלה|פרסים)|הניקוד שלי|הארנק שלי/.test(t)) {
+    const pts = typeof walletBalance === 'number' ? walletBalance : 0;
+    const tks = typeof ticketCount === 'function' ? ticketCount() : 0;
+    return { text: `כרגע יש לך ${pts.toLocaleString('he-IL')} נקודות (שווי ₪${pts.toLocaleString('he-IL')}) ו־${tks.toLocaleString('he-IL')} כרטיסי הגרלה פעילים.`, btn: ['פתיחת הניקוד וההגרלה', () => { if (typeof walletOpen === 'function') walletOpen(); }] };
+  }
+  if (/(מצב|עבור|תעבור|שנה|החלף).*(כהה|חשוך|לילה|בהיר|אור|יום|מכשיר)/.test(t)) {
+    const mode = /(בהיר|אור|יום)/.test(t) ? 'light' : /(מכשיר|אוטומט)/.test(t) ? 'system' : 'dark';
+    const lbl = mode === 'light' ? 'בהיר' : mode === 'system' ? 'לפי המכשיר' : 'כהה';
+    return { text: `מעביר את האתר למצב ${lbl}…`, run: () => { if (typeof setSiteTheme === 'function') setSiteTheme(mode); } };
+  }
+  if (/(סנן|סינון|הראה|תראה|מודעות).*(היום|24 שעות|השבוע|החודש|השנה|הכל)/.test(t)) {
+    const tab = /היום|24/.test(t) ? 'day' : /שבוע/.test(t) ? 'week' : /חודש/.test(t) ? 'month' : /שנה/.test(t) ? 'year' : 'all';
+    const lbl = { day: 'מהיום', week: 'מהשבוע', month: 'מהחודש', year: 'מהשנה', all: 'הכל' }[tab];
+    return { text: `מסנן את השוק ל־"${lbl}"…`, run: () => { if (typeof homeDateSetTab === 'function') homeDateSetTab(tab); } };
+  }
+  const budgetM = t.match(/(?:עד|מתחת ל|פחות מ)[^\d]*(\d+)/);
+  if (budgetM || /(הכי זול|מבצע|מה חם בשוק|הכי חם בשוק)/.test(t)) {
+    const maxP = budgetM ? Number(budgetM[1]) : Infinity;
+    const list = (typeof mktAll === 'function' ? mktAll() : []).filter(r => r && r.title && !r.isAdult && Number(r.price) > 0 && Number(r.price) <= maxP);
+    list.sort((a, b) => budgetM || /זול/.test(t) ? Number(a.price) - Number(b.price) : ((typeof libScore === 'function' ? libScore(b) - libScore(a) : 0)));
+    const top = list.slice(0, 4);
+    if (!top.length) return { text: maxP < Infinity ? `לא מצאתי כרגע מודעות עד ₪${maxP.toLocaleString('he-IL')}.` : 'אין כרגע מודעות מתאימות.', btn: ['לכל השוק', () => mktGo('all')] };
+    const lines = top.map(r => `• ${r.title} — ₪${Number(r.price).toLocaleString('he-IL')}`).join('\n');
+    return { text: `${maxP < Infinity ? `הנה מודעות משתלמות עד ₪${maxP.toLocaleString('he-IL')}:` : 'הנה מה שהכי חם בשוק כרגע:'}\n${lines}`, btn: ['פתיחת השוק', () => mktGo('all')] };
+  }
+  if (/(עזור|תעזור|נסח|תנסח|כתיבת|רעיון ל).*(מודעה|מכירה)|איך לתמחר/.test(t)) {
+    return { text: 'כדי שמודעה תימכר מהר:\n1. כותרת ברורה עם שם הדגם ומצב המוצר.\n2. תמונה נקייה באור יום.\n3. 3 שורות קצרות של מידות, מצב ומיקום איסוף.\nרוצים שאפתח לך את טופס הפרסום עכשיו?', btn: ['פתיחת פרסום מודעה', () => mkPubOpen()] };
+  }
+  if (/(עגלה|הזמנה|הזמנות|קבלות|קניות)/.test(t)) {
+    return { text: 'פותח את ההזמנות והקבלות שלך…', run: () => { if (typeof ordersOpen === 'function') ordersOpen(); else if (typeof cartOpen === 'function') cartOpen(); } };
+  }
+  return null;
+}
 function askReply(q) {
   const t = String(q || '').trim();
   if (!t) return null;
+  const act = askSiteActions(t);
+  if (act) return act;
   const smart = askSmart(t);
   if (smart) return smart;
   // פקודה ("קח אותי…", "תעלה…", "חפש…") קודמת למאגר הידע
@@ -33739,8 +34135,7 @@ function askReply(q) {
   if (f) return { text: f[1], btn: f[2] };
   const found = askFindContent(t);
   if (found) return found;
-  askLogUnknown(t);
-  return { text: 'עוד אין לי תשובה מדויקת לזה — העברתי את השאלה לצוות האתר, ובפעם הבאה אדע לענות. בינתיים אפשר לבקש פעולה ("קח אותי לפורומים", "תעלה מוצר") או לשאול משהו אחר.', sugg: true };
+  return { text: '', gemini: true };
 }
 function askOpen() {
   let el = document.getElementById('ask-panel');
@@ -33755,7 +34150,6 @@ function askOpen() {
           <button type="button" class="ask-hb" onclick="askClose()" title="סגירה" aria-label="סגירה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </header>
         <div class="ask-msgs" id="ask-msgs"></div>
-        <div class="ask-quick" id="ask-quick"></div>
         <form class="ask-bar" onsubmit="event.preventDefault(); askSend()">
           <textarea id="ask-input" rows="2" maxlength="300" placeholder="שאלו כל דבר… למשל: קח אותי לקומיקס"></textarea>
           <button type="submit" class="ask-send" aria-label="שליחה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -33774,18 +34168,15 @@ function askNew() { askLog = []; askActs = []; askId = ''; askRender(); }
 function askRender() {
   const box = document.getElementById('ask-msgs');
   if (!box) return;
-  const qk = document.getElementById('ask-quick');
-  if (qk && !qk.childElementCount) qk.innerHTML = ASK_QUICK.map((q, i) => `<button type="button" onclick="askQuick(${i})">${escHtml(q[0])}</button>`).join('');
-  const chips = `<div class="ask-sugg">${ASK_SUGG.map(s => `<button type="button" onclick="askSend(${JSON.stringify(s).replace(/"/g, '&quot;')})">${escHtml(s)}</button>`).join('')}</div>`;
   if (!askLog.length) {
-    box.innerHTML = `<div class="ask-empty"><span class="ask-logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4.5 21 11l-7.6 2.6L10.8 21z"/></svg></span><b>התחילו שיחה</b><small>טיפ: ${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'}+K פותח את העוזר מכל מקום באתר</small>${chips}</div>`;
+    box.innerHTML = `<div class="ask-empty"><span class="ask-logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4.5 21 11l-7.6 2.6L10.8 21z"/></svg></span><b>התחילו שיחה</b><small>טיפ: ${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'}+K פותח את העוזר מכל מקום באתר</small></div>`;
     return;
   }
-  box.innerHTML = askLog.map((m, i) => m.typing ? `<div class="ask-m bot ask-typing"><i></i><i></i><i></i></div>` : m.shown != null ? `<div class="ask-m bot">${escHtml(m.shown)}<i class="ask-caret"></i></div>` : `<div class="ask-m ${m.who}">${escHtml(m.text)}${m.items && m.items.length ? askItemsHTML(m.items) : ''}${m.btn != null ? `<button type="button" class="ask-act" onclick="askDo(${m.btn})">${escHtml(m.btnLabel)}</button>` : ''}${m.sugg ? chips : ''}</div>`).join('');
+  box.innerHTML = askLog.map((m, i) => m.typing ? `<div class="ask-m bot ask-typing"><i></i><i></i><i></i></div>` : m.shown != null ? `<div class="ask-m bot">${escHtml(m.shown)}<i class="ask-caret"></i></div>` : `<div class="ask-m ${m.who}">${escHtml(m.text)}${m.items && m.items.length ? askItemsHTML(m.items) : ''}${m.btn != null ? `<button type="button" class="ask-act" onclick="askDo(${m.btn})">${escHtml(m.btnLabel)}</button>` : ''}</div>`).join('');
   box.scrollTop = box.scrollHeight;
 }
 function askDo(i) { const f = askActs[i]; if (f) { askClose(); try { f(); } catch (e) {} } }
-function askSend(text) {
+async function askSend(text) {
   const inp = document.getElementById('ask-input');
   const q = String(text != null ? text : (inp ? inp.value : '')).trim();
   if (!q) return;
@@ -33793,13 +34184,21 @@ function askSend(text) {
   if (askBusy) return;
   askLog.push({ who: 'me', text: q });
   const r = askReply(q);
-  const m = { who: 'bot', text: r.text, sugg: !!r.sugg, items: r.items || null, typing: true, shown: '' };
+  const m = { who: 'bot', text: r.text || '', sugg: !!r.sugg, items: r.items || null, typing: true, shown: '' };
   if (r.btn) { askActs.push(r.btn[1]); m.btn = askActs.length - 1; m.btnLabel = r.btn[0]; }
   askLog.push(m);
   askRender();
-  // "חושב…" ואז הקלדה מילה-מילה — זמן החשיבה תלוי באורך השאלה והתשובה
   askBusy = true;
-  const think = Math.min(1500, 450 + q.length * 12 + (r.items ? 350 : 0) + Math.random() * 300);
+  if (r.gemini && typeof window._aiGeminiReply === 'function') {
+    try {
+      const ctxPrompt = `אתה העוזר החכם של אתר Black1White00 ("שיתוף רעיונות" — שוק קהילתי, מוצרי יד 2, השכרה, עסקים, פורומים, תמונות וקומיקס). ענה בקצרה, בחביבות ורק בעברית.\n\nבקשת הגולש: ${q}`;
+      const res = await window._aiGeminiReply(ctxPrompt);
+      m.text = (res && res.text) ? res.text : 'לא התקבלה תשובה כרגע, נסו שוב.';
+    } catch (e) {
+      m.text = 'לא הצלחתי להתחבר ל־Gemini כרגע. נסו שוב בעוד רגע.';
+    }
+  }
+  const think = r.gemini ? 120 : Math.min(1500, 450 + q.length * 12 + (r.items ? 350 : 0) + Math.random() * 300);
   setTimeout(() => {
     m.typing = false;
     const words = String(m.text).split(/(\s+)/);
@@ -33807,7 +34206,7 @@ function askSend(text) {
     const step = () => {
       i += 2; m.shown = words.slice(0, i).join('');
       if (i >= words.length) { delete m.shown; askBusy = false; askSave(); askRender(); if (r.run) setTimeout(() => { askClose(); try { r.run(); } catch (e) {} }, 500); return; }
-      askRenderLast(); setTimeout(step, 28 + Math.random() * 30);
+      askRenderLast(); setTimeout(step, 24 + Math.random() * 24);
     };
     step();
   }, r.run ? Math.min(think, 600) : think);
@@ -35518,7 +35917,7 @@ function mkPubOpen() {
       <input id="mkpub-title" class="mkpub-xtitle" maxlength="120" placeholder="כותרת המודעה…" oninput="mkPubAuto()">
       <textarea id="mkpub-desc" class="mkpub-xbody" oninput="mkPubAuto()" rows="6" maxlength="5000" placeholder="מה קורה? תארו מה מוכרים או משתפים…"></textarea>
       <div class="mkpub-imgs" id="mkpub-imgs" hidden></div>
-      <div style="margin-top:8px"><button type="button" class="mkpub-gen-btn" onclick="mkPubAiFromImg()">✨ מלא פרטים אוטומטית מהתמונה (AI)</button></div>
+      <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="mkpub-gen-btn" onclick="mkPubAiFromImg()">✨ מלא פרטים אוטומטית מהתמונה (AI)</button><button type="button" class="mkpub-gen-btn" onclick="mkPubEditInAi()">🎨 ערוך תמונה בצ׳אט AI</button></div>
     </div>
     <div class="mkpub-auto" id="mkpub-auto" hidden>
       <div class="mkpub-auto-h"><span>✨ סיווג אוטומטי</span>
@@ -35806,6 +36205,44 @@ async function videoToGifDataUrl(file) {
     URL.revokeObjectURL(url);
   }
 }
+async function mkPubPrefill(files, title, desc) {
+  mkPubOpen();
+  const t = document.getElementById('mkpub-title'); if (t) t.value = title || '';
+  const d = document.getElementById('mkpub-desc'); if (d) d.value = desc || '';
+  for (const f of [...(files || [])].slice(0, 4)) {
+    let data = '';
+    if (f.type === 'image/gif') {
+      data = await new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.onerror = () => res(''); r.readAsDataURL(f); });
+    } else {
+      data = typeof artCompressImage === 'function' ? await artCompressImage(f) : '';
+    }
+    if (data) mkPub.images.push(data);
+  }
+  mkPubImgs();
+  if (typeof mkPubAuto === 'function') mkPubAuto();
+}
+window.mkPubPrefill = mkPubPrefill;
+function lvQuickCount(inp) {
+  const c = document.getElementById('lv-q-count');
+  const n = inp && inp.files ? Math.min(inp.files.length, 4) : 0;
+  if (c) c.textContent = n ? (n + ' / 4 photos') : '';
+}
+function lvQuickPost() {
+  const inp = document.getElementById('lv-ask-in');
+  const f = document.getElementById('lv-q-img');
+  const txt = (inp ? inp.value : '').trim();
+  const files = f && f.files ? f.files : [];
+  if (!txt && !files.length) { if (typeof showCopyToast === 'function') showCopyToast('Write something or add photos first'); return; }
+  const lines = txt.split('\n');
+  const title = (lines[0] || '').slice(0, 120);
+  const desc = lines.length > 1 ? lines.slice(1).join('\n') : '';
+  mkPubPrefill(files, title, desc);
+  if (inp) inp.value = '';
+  if (f) f.value = '';
+  lvQuickCount(f);
+}
+window.lvQuickPost = lvQuickPost;
+window.lvQuickCount = lvQuickCount;
 function mkPubAdd() {
   const inp = document.createElement('input');
   inp.type = 'file'; inp.accept = 'image/*,video/*'; inp.multiple = true;
@@ -35978,7 +36415,7 @@ function rentCatOf(id) { return RENT_CATS.find(c => c.id === id) || RENT_CATS[RE
 // הנחה של 20% על כל המוצרים באתר — המחיר המקורי מוצג עם קו, והמחיר אחרי ההנחה הוא מה שמשלמים
 const MKT_DISC = 0.2;
 function mktDiscP(p) { return Math.round(Number(p) * (1 - MKT_DISC) * 100) / 100; }
-function mktWasHTML(p) { return Number(p) > 0 ? `<s class="mk-was">₪${Number(p).toLocaleString('he-IL', { maximumFractionDigits: 2 })}</s>` : ''; }
+function mktWasHTML() { return ''; }
 function rentPriceShort(r) {
   if (r.offer === 'החלפה' && !r.price) return 'להחלפה';
   if (r.kind === 'used' && !(Number(r.price) > 0) && !r.priceTxt) return mktIsProj(r) ? '' : 'ללא מחיר';
@@ -36538,7 +36975,7 @@ function twPostHTML(r) {
   const sec = mktSecOf(r), biz = sec === 'biz';
   const discPct = Math.round((typeof MKT_DISC === 'number' ? MKT_DISC : 0.2) * 100);
   const priceNum = Number(r.price) > 0 ? mktDiscP(r.price) : 0;
-  const price = priceNum > 0 ? `<small class="mk-sg-price">${priceNum.toLocaleString('he-IL', { maximumFractionDigits: 2 })}&nbsp;₪${mktWasHTML(r.price)}<span class="mk-disc-tag">-${discPct}%</span></small>` : '';
+  const price = priceNum > 0 ? `<small class="mk-sg-price">${priceNum.toLocaleString('he-IL', { maximumFractionDigits: 2 })}&nbsp;₪</small>` : '';
   const src = r.img || (r.images || [])[0] || '';
   // כמה תמונות: מזפזפים בהחלקה (scroll-snap), עם נקודות וחצים קטנים; לחיצה רגילה עדיין פותחת את המודעה
   const imgs = [...new Set([r.img, ...(r.images || [])].filter(x => typeof x === 'string' && x))].slice(0, 10);
@@ -37795,6 +38232,13 @@ function apvHTML() {
       </div>
     </div>`;
   return `<h1 class="fd-h">אישור פוסטים ודיווחים <small>${q.length + pend + reps.length + bugs.length}</small></h1>
+    <div class="apv-bulk-bar" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px;padding:12px;border-radius:12px;border:1px solid rgba(220,38,38,.28);background:rgba(220,38,38,.06)">
+      <button type="button" class="apv-all" onclick="adminUploadsOpen()">📥 דף העלאות חדשות (בשורה)</button>
+      <button type="button" class="apv-no" onclick="apvDeleteAllAds()">🗑️ מחק את כל המודעות (${rentAll().length})</button>
+      <button type="button" class="apv-no" onclick="apvDeleteAllPending()">🗑️ מחק את כל ההעלאות הממתינות (${pend})</button>
+      <button type="button" class="apv-no" onclick="apvDeleteAllPromos()">🗑️ מחק את כל הפרסומות ובקשות הפרסום</button>
+      <button type="button" class="apv-no" style="font-weight:700" onclick="apvDeleteAllSiteUploads()">⚠️ מחק הכל (מודעות + העלאות + פרסומות)</button>
+    </div>
     ${pend ? `<h2 class="apv-h">תוכן שממתין לפרסום (${pend})</h2><div id="pending-requests-list">${pendingRequestsListHTML()}</div>` : ''}
     <h2 class="apv-h">מודעות חדשות של גולשים (${q.length})${q.length > 1 ? `<button type="button" class="apv-all" onclick="apvOkAll()">אישור הכל</button>` : ''}</h2>
     ${q.length ? `<div class="apv-list">${q.map(apvRowHTML).join('')}</div>` : '<div class="rn-empty">אין מודעות שממתינות לבדיקה 🎉</div>'}
@@ -37813,7 +38257,12 @@ function apvOpen() {
   try { window.scrollTo(0, 0); } catch (e) {}
   setTimeout(() => { try { mtSync(); } catch (e) {} }, 50);
 }
-function apvRefresh() { const el = document.querySelector('.apv-page'); if (el) el.innerHTML = apvHTML(); apvTabPaint(); }
+function apvRefresh() {
+  const el = document.querySelector('.apv-page');
+  if (el) el.innerHTML = apvHTML();
+  if (typeof adminUploadsRefresh === 'function' && document.querySelector('.adm-up-page')) adminUploadsRefresh();
+  apvTabPaint();
+}
 async function apvMark(ids) {
   const m = apvLocal(); ids.forEach(id => { m[id] = Date.now(); });
   try { localStorage.setItem('apv_reviewed', JSON.stringify(m)); } catch (e) {}
@@ -37824,6 +38273,237 @@ async function apvMark(ids) {
 function apvOk(id) { const row = document.querySelector(`.apv-row[data-id="${CSS.escape(id)}"]`); if (row) row.classList.add('gone'); setTimeout(() => apvMark([id]), 180); }
 function apvOkAll() { const q = apvQueue(); if (q.length && confirm(`לאשר את כל ${q.length} המודעות?`)) apvMark(q.map(r => r.id)); }
 async function apvDel(id) { await rentAdminDelete(id); setTimeout(apvRefresh, 300); }
+async function _apvPurgeRentals() {
+  const all = rentAll();
+  const shIds = all.map(r => r && r.shId).filter(Boolean);
+  await set(ref(db, 'website/rentals'), null);
+  await set(ref(db, 'website/market_hidden'), null).catch(() => {});
+  await set(ref(db, 'website/market_reviewed'), null).catch(() => {});
+  for (const shId of shIds) {
+    removeItemFromStoredPages(shId);
+    await set(ref(db, `website/media/${shId}`), null).catch(() => {});
+    if (typeof MEDIA !== 'undefined') delete MEDIA[shId];
+  }
+  if (typeof pages !== 'undefined' && Array.isArray(pages)) {
+    const shPage = pages.find(p => p && p.id === 'page-secondhand-main');
+    if (shPage && /data-photos-json="[^"]*"/.test(shPage.content || '')) {
+      shPage.content = shPage.content.replace(/data-photos-json="[^"]*"/, 'data-photos-json="%5B%5D"');
+      if (typeof saveToStorage === 'function') saveToStorage();
+    }
+  }
+  rentData = [];
+  mktHidden = {};
+  mktHideSave();
+  try { localStorage.removeItem('apv_reviewed'); } catch (e) {}
+  if (typeof cartSet === 'function' && typeof cartGet === 'function') {
+    cartSet(cartGet().filter(x => !String(x.id || '').startsWith('mkt_')));
+  }
+  if (typeof rentRender === 'function') rentRender();
+}
+async function _apvPurgePending() {
+  await set(ref(db, 'website/pending_submissions'), null);
+  await set(ref(db, 'website/user_submissions'), null);
+  pendingSubmissionsData = {};
+  if (typeof userSubmissionsData !== 'undefined') userSubmissionsData = {};
+  if (typeof pages !== 'undefined' && Array.isArray(pages)) {
+    let changed = false;
+    pages.forEach(p => {
+      if (!p || !p.content) return;
+      if (/data-photos-json="([^"]*)"/.test(p.content)) {
+        try {
+          const m = p.content.match(/data-photos-json="([^"]*)"/);
+          const arr = JSON.parse(decodeURIComponent(m[1])) || [];
+          const kept = arr.filter(x => x && x.approved !== false);
+          if (kept.length !== arr.length) {
+            p.content = p.content.replace(/data-photos-json="[^"]*"/, `data-photos-json="${encodeURIComponent(JSON.stringify(kept))}"`);
+            changed = true;
+          }
+        } catch (e) {}
+      }
+    });
+    if (changed && typeof saveToStorage === 'function') saveToStorage();
+  }
+  if (typeof albums !== 'undefined' && Array.isArray(albums)) {
+    albums = albums.filter(x => x && x.approved !== false);
+  }
+}
+async function _apvPurgePromos() {
+  await set(ref(db, 'website/ads'), null);
+  await set(ref(db, 'website/ad_requests'), null);
+  adsList = [];
+  if (typeof adReqs !== 'undefined') adReqs = {};
+  try { localStorage.removeItem('ads_cache'); } catch (e) {}
+}
+async function apvDeleteAllAds() {
+  if (!isAdmin()) return;
+  if (!confirm('למחוק לצמיתות את כל המודעות בשוק/השכרה?')) return;
+  try {
+    await _apvPurgeRentals();
+    apvRefresh();
+    if (typeof showCopyToast === 'function') showCopyToast('✓ כל המודעות נמחקו');
+  } catch (e) {
+    if (typeof showCopyToast === 'function') showCopyToast('שגיאה במחיקה — ודאו התחברות כמנהל');
+  }
+}
+async function apvDeleteAllPending() {
+  if (!isAdmin()) return;
+  if (!confirm('למחוק לצמיתות את כל ההעלאות הממתינות לאישור?')) return;
+  try {
+    await _apvPurgePending();
+    apvRefresh();
+    if (typeof showCopyToast === 'function') showCopyToast('✓ כל ההעלאות הממתינות נמחקו');
+  } catch (e) {
+    if (typeof showCopyToast === 'function') showCopyToast('שגיאה במחיקה — ודאו התחברות כמנהל');
+  }
+}
+async function apvDeleteAllPromos() {
+  if (!isAdmin()) return;
+  if (!confirm('למחוק לצמיתות את כל הפרסומות ובקשות הפרסום?')) return;
+  try {
+    await _apvPurgePromos();
+    apvRefresh();
+    if (typeof showCopyToast === 'function') showCopyToast('✓ כל הפרסומות ובקשות הפרסום נמחקו');
+  } catch (e) {
+    if (typeof showCopyToast === 'function') showCopyToast('שגיאה במחיקה — ודאו התחברות כמנהל');
+  }
+}
+async function apvDeleteAllSiteUploads() {
+  if (!isAdmin()) return;
+  if (!confirm('פעולה זו תמחק לצמיתות את כל המודעות, ההעלאות הממתינות והפרסומות באתר. להמשיך?')) return;
+  if (!confirm('אישור סופי: למחוק את הכל לצמיתות?')) return;
+  try {
+    await _apvPurgeRentals();
+    await _apvPurgePending();
+    await _apvPurgePromos();
+    apvRefresh();
+    if (typeof showCopyToast === 'function') showCopyToast('✓ כל המודעות, ההעלאות והפרסומות נמחקו');
+  } catch (e) {
+    if (typeof showCopyToast === 'function') showCopyToast('שגיאה במחיקה — ודאו התחברות כמנהל');
+  }
+}
+let _admUpFilter = 'all';
+function _admUpCollect() {
+  const rows = [];
+  try {
+    (pendingRequestsAll() || []).forEach(p => {
+      if (!p || !p.id) return;
+      const img = (p.images && p.images[0]) ? p.images[0] : (p.image || '');
+      rows.push({
+        kind: 'pending',
+        badge: p.isStory || p.type === 'story' ? '📖 סיפור' : '⏳ ממתין',
+        id: p.id,
+        title: p.title || 'ללא כותרת',
+        author: p.author || 'משתמש',
+        t: Number(p.createdAt || 0),
+        timeText: p.timestamp || (p.createdAt ? rentAgo(p.createdAt) : ''),
+        img,
+        onOpen: '',
+        onApprove: `reqApprove('${artEsc(p.id)}')`,
+        onDelete: `adminUploadsDeleteItem('pending', '${artEsc(p.id)}')`
+      });
+    });
+  } catch (e) {}
+  try {
+    (rentAll() || []).forEach(r => {
+      if (!r || !r.id) return;
+      const img = r.img || (r.images && r.images[0]) || '';
+      rows.push({
+        kind: 'rental',
+        badge: r.kind === 'used' ? '🏷️ יד 2' : '🛒 מודעה',
+        id: r.id,
+        title: r.title || 'ללא כותרת',
+        author: r.owner || 'גולש',
+        t: Number(r.t || 0),
+        timeText: r.t ? rentAgo(r.t) : '',
+        price: Number(r.price) > 0 ? '₪' + Number(r.price).toLocaleString('he-IL') : '',
+        img,
+        onOpen: `rentOpen('${artEsc(r.id)}')`,
+        onApprove: '',
+        onDelete: `adminUploadsDeleteItem('rental', '${artEsc(r.id)}')`
+      });
+    });
+  } catch (e) {}
+  try {
+    Object.entries(typeof adReqs !== 'undefined' && adReqs ? adReqs : {}).forEach(([id, r]) => {
+      if (!r) return;
+      rows.push({
+        kind: 'adreq',
+        badge: '📣 בקשת פרסום',
+        id,
+        title: r.title || r.biz || 'בקשת פרסום',
+        author: r.name || r.biz || 'מפרסם',
+        t: Number(r.t || 0),
+        timeText: r.t ? rentAgo(r.t) : '',
+        price: Number(r.price) > 0 ? '₪' + Number(r.price).toLocaleString('he-IL') : '',
+        img: r.img || '',
+        onOpen: '',
+        onApprove: `adReqApprove('${artEsc(id)}')`,
+        onDelete: `adminUploadsDeleteItem('adreq', '${artEsc(id)}')`
+      });
+    });
+  } catch (e) {}
+  return rows.sort((a, b) => (b.t || 0) - (a.t || 0));
+}
+function adminUploadsHTML() {
+  const all = _admUpCollect();
+  const counts = {
+    all: all.length,
+    pending: all.filter(x => x.kind === 'pending').length,
+    rental: all.filter(x => x.kind === 'rental').length,
+    adreq: all.filter(x => x.kind === 'adreq').length
+  };
+  const items = _admUpFilter === 'all' ? all : all.filter(x => x.kind === _admUpFilter);
+  const fBtn = (k, label) => `<button type="button" class="adm-up-tab${_admUpFilter === k ? ' on' : ''}" onclick="adminUploadsSetFilter('${k}')">${label} (${counts[k]})</button>`;
+  const rowsHTML = items.length ? items.map(it => `<div class="adm-up-row" data-kind="${it.kind}" data-id="${escHtml(it.id)}">
+    <span class="adm-up-thumb"${it.onOpen ? ` onclick="${it.onOpen}"` : ''}>${it.img ? `<img src="${escHtml(it.img)}" alt="" loading="lazy">` : '🖼️'}</span>
+    <span class="adm-up-badge">${it.badge}</span>
+    <span class="adm-up-title"${it.onOpen ? ` onclick="${it.onOpen}"` : ''} title="${escHtml(it.title)}">${escHtml(it.title)}</span>
+    <span class="adm-up-meta">${escHtml(it.author)}${it.timeText ? ' · ' + escHtml(it.timeText) : ''}${it.price ? ' · ' + escHtml(it.price) : ''}</span>
+    <span class="adm-up-act">
+      ${it.onOpen ? `<button type="button" class="adm-up-view" onclick="${it.onOpen}">צפייה</button>` : ''}
+      ${it.onApprove ? `<button type="button" class="apv-ok" onclick="${it.onApprove}">✓ אשר</button>` : ''}
+      <button type="button" class="apv-no" onclick="${it.onDelete}">✕ מחק</button>
+    </span>
+  </div>`).join('') : '<div class="rn-empty">אין העלאות להצגה בקטגוריה זו 🎉</div>';
+  return `<div class="adm-up-head">
+      <h1 class="fd-h">📥 העלאות חדשות למנהל <small>${all.length}</small></h1>
+      <div class="adm-up-head-acts">
+        <button type="button" class="apv-all" onclick="apvOpen()">← אישור פוסטים ודיווחים</button>
+        ${all.length ? `<button type="button" class="apv-no" onclick="apvDeleteAllSiteUploads()">🗑️ מחק הכל</button>` : ''}
+      </div>
+    </div>
+    <div class="adm-up-tabs">${fBtn('all', 'הכל')}${fBtn('pending', 'ממתינות')}${fBtn('rental', 'מודעות')}${fBtn('adreq', 'פרסום')}</div>
+    <div class="adm-up-list">${rowsHTML}</div>`;
+}
+function adminUploadsOpen() {
+  if (!isAdmin()) return;
+  if (typeof mainContent === 'undefined' || !mainContent) return;
+  apvSubscribe();
+  if (typeof subscribePendingSubmissions === 'function') subscribePendingSubmissions();
+  if (typeof adReqsWatch === 'function') adReqsWatch();
+  window.__detailOpen = false;
+  mainContent.innerHTML = `<div class="apv-page adm-up-page">${adminUploadsHTML()}</div>`;
+  try { window.scrollTo(0, 0); } catch (e) {}
+}
+function adminUploadsRefresh() {
+  const el = document.querySelector('.adm-up-page');
+  if (el) el.innerHTML = adminUploadsHTML();
+}
+function adminUploadsSetFilter(k) {
+  _admUpFilter = k || 'all';
+  adminUploadsRefresh();
+}
+async function adminUploadsDeleteItem(kind, id) {
+  if (!isAdmin()) return;
+  if (kind === 'rental') {
+    await rentAdminDelete(id);
+  } else if (kind === 'pending') {
+    await _reqMutate(id, 'reject');
+  } else if (kind === 'adreq') {
+    await adReqReject(id);
+  }
+  setTimeout(adminUploadsRefresh, 200);
+}
 function postReportOpen(itemId, title) {
   let m = document.getElementById('rep-modal'); if (m) m.remove();
   m = document.createElement('div'); m.id = 'rep-modal'; m.className = 'mkpub-modal';
@@ -38069,7 +38749,7 @@ async function apvDecideRefund(id, status) {
   apvRefresh();
   if (typeof showCopyToast === 'function') showCopyToast(status === 'approved' ? '✓ ההחזר הכספי אושר' : 'הבקשה נדחתה');
 }
-Object.assign(window, { apvOpen, apvOk, apvOkAll, apvDel, postReportOpen, postReportSend, apvDismissReport, apvRemoveReported, apvAddRule, apvDelRule, termsOpen, bugReportOpen, bugReportSend, apvResolveBug, supportOpen, supportSendTicket, supportSendRefund, supportDeleteAccount, apvResolveSupport, apvDecideRefund });
+Object.assign(window, { apvOpen, apvOk, apvOkAll, apvDel, apvDeleteAllAds, apvDeleteAllPending, apvDeleteAllPromos, apvDeleteAllSiteUploads, adminUploadsOpen, adminUploadsSetFilter, adminUploadsDeleteItem, postReportOpen, postReportSend, apvDismissReport, apvRemoveReported, apvAddRule, apvDelRule, termsOpen, bugReportOpen, bugReportSend, apvResolveBug, supportOpen, supportSendTicket, supportSendRefund, supportDeleteAccount, apvResolveSupport, apvDecideRefund });
 // מעקב אחרי המוכר ישר מהכרטיס (מוכר לדוגמה — נשמר רק בדפדפן)
 function mkFollowOn(x) { return x.uid ? (typeof isFollowing === 'function' && isFollowing(x.uid)) : igDemoFollowing(igDemoKeyOf(x.owner)); }
 async function mkCardFollow(el, uid, name) {
@@ -38933,10 +39613,10 @@ function rentDetailHTML(r) {
       ${vipLocked ? `<div class="mk-vip-gate" role="dialog" aria-label="תוכן נעול למנויים">
         <div class="mk-vip-card">
           <div class="mk-vip-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-          <h3>המודעה נעולה</h3>
-          <p>כדי לחשוף את פרטי המודעה ״${escHtml(r.title || '')}״, התמונות, הקבצים ויצירת הקשר — יש להפעיל מנוי&nbsp;VIP.</p>
-          <button type="button" class="mk-vip-go" onclick="subPageOpen()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 13L2 9z"/></svg><span>שדרג למנוי כדי לחשוף</span></button>
-          <button type="button" class="mk-vip-back" onclick="rentBack()">חזרה</button>
+          <h3>This listing is locked</h3>
+          <p>To unlock the details of “${escHtml(r.title || '')}”, the photos, files and contact — activate a VIP subscription.</p>
+          <button type="button" class="mk-vip-go" onclick="subPageOpen()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 13L2 9z"/></svg><span>Upgrade to unlock</span></button>
+          <button type="button" class="mk-vip-back" onclick="rentBack()">Back</button>
         </div>
       </div>` : ''}
       <div class="rn-det-gal mp-gal">
@@ -38994,8 +39674,8 @@ function rentDetailHTML(r) {
             ${r.uid && auth.currentUser && auth.currentUser.uid === r.uid ? '' : `<button type="button" class="mk-rv-write" onclick="rentRevWrite()">כתיבת ביקורת</button>`}</div>
           <div class="mk-rev-form" hidden data-id="${escHtml(r.id)}" data-uid="${escHtml(r.uid || '')}">
             <div class="mk-rev-pick" role="group" aria-label="דירוג">${[1, 2, 3, 4, 5].map(n => `<button type="button" aria-label="${n} כוכבים" onclick="rentRevPick(this, ${n})">${RENT_STAR}</button>`).join('')}</div>
-            <textarea class="mk-rev-text" rows="2" maxlength="1000" placeholder="איך היה מול ${escHtml(owner)}?"></textarea>
-            <button type="button" class="mk-rev-send" onclick="rentRevSend(this)">שליחת ביקורת</button>
+            <textarea class="mk-rev-text" rows="2" maxlength="1000" placeholder="How was the deal with ${escHtml(owner)}?"></textarea>
+            <button type="button" class="mk-rev-send" onclick="rentRevSend(this)">Submit review</button>
           </div>
           <div class="mk-rev-list"></div>
           <button type="button" class="mk-rv-all bb-allbtn" hidden onclick="this.parentElement.classList.add('all'); this.hidden = true">לכל הביקורות</button>
@@ -41467,28 +42147,7 @@ function storyCircleHTML(g, isSugg) {
   </button>`;
 }
 function storiesBarHTML() {
-  storiesSubscribe();
-  const { mine, myName, myUid, followed, suggested, seen } = storiesBuildGroups();
-  const mineSeen = mine.length > 0 && mine.every(it => !!seen[it.id]);
-  const myAv = typeof authorAvHTML === 'function'
-    ? authorAvHTML({ authorId: myUid, uid: myUid, author: myUid ? myName : 'אני' })
-    : `<span class="au-av">א</span>`;
-  const mineClick = mine.length ? "storyOpen('__mine__')" : 'storyUploadOpen()';
-  const mineHTML = `<div class="st-item st-mine${mine.length ? ' has-story' : ''}${mineSeen ? ' seen' : ''}" role="button" tabindex="0" onclick="${mineClick}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${mineClick};}" aria-label="הסטורי שלך">
-    <span class="st-ring"><span class="st-av">${myAv}</span>
-      <button type="button" class="st-plus" onclick="event.stopPropagation(); storyUploadOpen()" aria-label="העלאת תמונה לסטורי (24 שעות)" title="העלאת סטורי ל-24 שעות">+</button>
-    </span>
-    <b class="st-name">הסטורי שלך</b>
-  </div>`;
-  const folHTML = followed.map(g => storyCircleHTML(g, false)).join('');
-  // הצעות לסטורי: מופיעות בעיגולים קטנים יותר מעיגול הסטורי הרגיל בסדר רנדומלי
-  const suggShuf = suggested.slice();
-  for (let i = suggShuf.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [suggShuf[i], suggShuf[j]] = [suggShuf[j], suggShuf[i]]; }
-  const suggHTML = suggShuf.length ? `<div class="st-sugg-group" aria-label="הצעות לסטורי">
-    <span class="st-sugg-label">${followed.length ? 'הצעות' : 'הצעות לסטורי'}</span>
-    <div class="st-sugg-list">${suggShuf.map(g => storyCircleHTML(g, true)).join('')}</div>
-  </div>` : '';
-  return `<section class="st-bar" aria-label="סטוריז ל-24 שעות"><div class="st-track">${mineHTML}${folHTML}${suggHTML}</div></section>`;
+  return '';
 }
 function hdrStorySync() {
   const slot = document.getElementById('hdr-story-slot');
@@ -43742,17 +44401,46 @@ function mgmtRender() {
   const hasBkAlert = bookings.some(b => b.status === 'pending');
   const blinkDot = on => on ? '<i class="mgmt-blink-dot" aria-hidden="true"></i>' : '';
 
-  mainContent.innerHTML = `<div class="mgmt-page">
-    <header class="mgmt-head">
+  const isEn = typeof getUiLang === 'function' ? getUiLang() === 'en' : true;
+  const L = (en, he) => isEn ? en : he;
+  const totalRev = mgmtSales.reduce((s, x) => s + Number(x.amount || x.total || 0), 0);
+  const totalStock = items.reduce((s, x) => s + (x.stock !== null && x.stock !== undefined ? Number(x.stock) : 0), 0);
+  mainContent.innerHTML = `<div class="mgmt-page buf-dash" dir="${isEn ? 'ltr' : 'rtl'}">
+    <header class="mgmt-head buf-ins-head">
       <div>
-        <h1>📊 ניהול החנות, התורים והמלאי</h1>
-        <p>עריכה מהירה בשורות, גרף מכירות חי, מפיצים ושליחים, מפעלים ותורים</p>
+        <h1>📊 ${L('Insights', 'תובנות והזמנות')}</h1>
+        <p>${L('Orders, inventory, sales, distributors and 3D factory queues', 'ניהול הזמנות, מלאי, מכירות, מפיצים ותורים למפעלים')}</p>
       </div>
       <div class="mgmt-head-acts">
-        <button type="button" class="fab-btn-sec" onclick="mgmtOpen('distributors')">🚚 מפיצים ושליחים</button>
-        <button type="button" class="fab-btn-sec" onclick="fabOpen('hub')">🏭 מפעלים ו-3D</button>
+        <button type="button" class="buf-pill-btn" onclick="mgmtOpen('orders')">📦 ${L('Orders', 'הזמנות')} (${ordersList.length})</button>
+        <button type="button" class="buf-pill-btn" onclick="mgmtOpen('distributors')">🚚 ${L('Distributors', 'מפיצים')}</button>
+        <button type="button" class="buf-pill-btn" onclick="fabOpen('hub')">🏭 ${L('3D & Factories', 'מפעלים ו-3D')}</button>
       </div>
     </header>
+    <div class="buf-ins-filters">
+      <div class="buf-seg">
+        <button type="button">${L('7 Days', '7 ימים')}</button>
+        <button type="button" class="on">${L('30 Days', '30 ימים')}</button>
+        <button type="button">${L('Month to Date', 'החודש')}</button>
+      </div>
+      <div class="buf-pub-filters">
+        <span>⊞ ${L('Channels', 'ערוצים')} ⌄</span>
+        <span>🏷️ ${L('Tags', 'תגיות')} ⌄</span>
+      </div>
+    </div>
+    <section class="buf-sum-card">
+      <div class="buf-sum-top"><b>${L('Summary', 'סיכום')}</b><small>${L('Live store & order metrics', 'נתוני חנות והזמנות בזמן אמת')}</small></div>
+      <div class="buf-sum-grid">
+        <div class="buf-kpi"><span>${L('Orders', 'הזמנות')}</span><b>${ordersList.length}</b></div>
+        <div class="buf-kpi"><span>${L('Active Listings', 'מודעות פעילות')}</span><b>${items.length}</b></div>
+        <div class="buf-kpi"><span>${L('Revenue', 'הכנסות')}</span><b>₪${totalRev.toLocaleString()}</b></div>
+        <div class="buf-kpi"><span>${L('Stock Units', 'יחידות במלאי')}</span><b>${totalStock}</b></div>
+        <div class="buf-kpi"><span>${L('Bookings', 'תורים')}</span><b>${bookings.length}</b></div>
+        <div class="buf-kpi"><span>${L('Distributors', 'מפיצים')}</span><b>${mgmtDistributors.length}</b></div>
+        <div class="buf-kpi"><span>${L('Suppliers', 'ספקים')}</span><b>${mgmtSuppliers.length}</b></div>
+        <div class="buf-kpi"><span>${L('Sales Logs', 'עסקאות')}</span><b>${mgmtSales.length}</b></div>
+      </div>
+    </section>
     <div class="mgmt-money-bar">
       <label class="mgmt-chk-pill green${mgmtMoneyOpen ? ' on' : ''}">
         <input type="checkbox" ${mgmtMoneyOpen ? 'checked' : ''} onchange="mgmtToggleMoney(this.checked)">
@@ -44439,7 +45127,7 @@ Object.assign(window, { mgmtOpen, mgmtRender, mgmtToggleMoney, mgmtSetRange, mgm
     bar.setAttribute('dir', 'rtl');
     bar.innerHTML = `
       <div class="vip-promo-in">
-        <span class="vip-promo-txt">מבצע חודשי — <u>30% הנחה</u> במנוי באתר</span>
+        <span class="vip-promo-txt">מבצע חודשי — <u>30% הנחה</u>&nbsp;במנוי באתר</span>
         <div class="vip-promo-cd" aria-label="זמן שנותר למבצע החודשי">
           <div class="vip-cd-u"><b id="vip-cd-d">00</b><span>ימים</span></div>
           <div class="vip-cd-u"><b id="vip-cd-h">00</b><span>שעות</span></div>
@@ -44501,6 +45189,39 @@ Object.assign(window, { mgmtOpen, mgmtRender, mgmtToggleMoney, mgmtSetRange, mgm
     if (act === 'nav:pub' && typeof mkPubOpen === 'function') { aiToggle(false); mkPubOpen(); return; }
     if (act === 'nav:orders' && typeof ordersOpen === 'function') { aiToggle(false); ordersOpen(); return; }
     if (act === 'nav:bug' && typeof bugReportOpen === 'function') { aiToggle(false); bugReportOpen(); return; }
+    if (act.startsWith('editImg:')) { _siteAiEditImg(act.slice(8)); return; }
+    if (act === 'my:uploads') {
+      const uid = (typeof auth !== 'undefined' && auth.currentUser && auth.currentUser.uid) || '';
+      const all = typeof mktAll === 'function' ? mktAll() : [];
+      const mine = uid ? all.filter(r => r && r.uid === uid) : [];
+      aiMsgs.push({
+        role: 'ai',
+        text: mine.length ? `מצאתי ${mine.length} העלאות שלך — לחץ על מודעה כדי לערוך או לשפר:` : 'לא נמצאו העלאות פעילות בחשבון שלך כרגע. רוצה להעלות מודעה חדשה?',
+        chips: mine.length ? mine.slice(0, 5).map(r => ({ label: `✏️ ${String(r.title || 'מודעה').slice(0, 28)}`, act: 'editPub:' + r.id })) : [{ label: '➕ העלאת מודעה חדשה', act: 'nav:pub' }]
+      });
+      aiRenderMsgs();
+      return;
+    }
+    if (act.startsWith('editPub:')) {
+      const id = act.slice(8);
+      const all = typeof mktAll === 'function' ? mktAll() : [];
+      const item = all.find(r => r && r.id === id);
+      aiToggle(false);
+      if (typeof rentEdit === 'function') { rentEdit(id); return; }
+      if (typeof mkPubOpen === 'function') {
+        mkPubOpen();
+        if (item) {
+          setTimeout(() => {
+            const t = document.getElementById('mkpub-title'), d = document.getElementById('mkpub-desc'), p = document.getElementById('mkpub-price');
+            if (t) t.value = item.title || '';
+            if (d) d.value = item.desc || '';
+            if (p && item.price) p.value = item.price;
+            if (Array.isArray(item.images) && item.images.length && typeof mkPub !== 'undefined') { mkPub.images = item.images.slice(0, 6); if (typeof mkPubRenderImgs === 'function') mkPubRenderImgs(); }
+          }, 80);
+        }
+      }
+      return;
+    }
     if (act.startsWith('open:') && typeof rentOpen === 'function') { aiToggle(false); rentOpen(act.slice(5)); return; }
     if (act === 'mode:site' || act === 'mode:webllm') {
       const m = act.slice(5);
@@ -44656,14 +45377,92 @@ Object.assign(window, { mgmtOpen, mgmtRender, mgmtToggleMoney, mgmtSetRange, mgm
     }
   }
 
-  let aiPendingImg = null;
+  let aiPendingImg = null, aiLastImg = null;
   function aiShowImgPrev() {
     const prev = document.getElementById('site-ai-img-prev');
     if (!prev) return;
     if (!aiPendingImg) { prev.style.display = 'none'; prev.innerHTML = ''; return; }
     prev.style.display = 'flex';
-    prev.innerHTML = `<div class="sai-img-chip"><img src="${aiPendingImg.dataUrl}" alt="תמונה מצורפת"><button type="button" onclick="_siteAiClearImg()" aria-label="הסרת תמונה">✕</button></div>`;
+    prev.style.flexWrap = 'wrap';
+    prev.style.alignItems = 'center';
+    prev.style.gap = '6px';
+    prev.innerHTML = `<div class="sai-img-chip"><img src="${aiPendingImg.dataUrl}" alt="תמונה מצורפת"><button type="button" onclick="_siteAiClearImg()" aria-label="הסרת תמונה">✕</button></div>
+      <div class="sai-chips" style="margin:0">
+        <button type="button" onclick="_siteAiEditImg('bright')">✨ שפר</button>
+        <button type="button" onclick="_siteAiEditImg('warm')">☀️ חם</button>
+        <button type="button" onclick="_siteAiEditImg('bw')">🖤 ש/ל</button>
+        <button type="button" onclick="_siteAiEditImg('square')">✂️ 1:1</button>
+        <button type="button" onclick="_siteAiEditImg('rotate')">↻ סובב</button>
+        <button type="button" onclick="_siteAiEditImg('pub')">➕ העלה למודעה</button>
+      </div>`;
   }
+  function _siteAiEditImg(op) {
+    const src = aiPendingImg || aiLastImg;
+    if (!src || !src.dataUrl) {
+      aiMsgs.push({ role: 'ai', text: 'צרף קודם תמונה (בכפתור התמונה למטה) כדי שאוכל לערוך אותה עבורך!', chips: [] });
+      aiRenderMsgs();
+      return;
+    }
+    if (op === 'pub') {
+      aiToggle(false);
+      if (typeof mkPubOpen === 'function') {
+        mkPubOpen();
+        setTimeout(() => {
+          if (typeof mkPub !== 'undefined') {
+            mkPub.images = [src.dataUrl];
+            if (typeof mkPubRenderImgs === 'function') mkPubRenderImgs();
+          }
+        }, 60);
+      }
+      return;
+    }
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas');
+      let w = im.width, h = im.height, sx = 0, sy = 0, sw = w, sh = h;
+      if (op === 'square') { const s = Math.min(w, h); sx = Math.round((w - s) / 2); sy = Math.round((h - s) / 2); sw = s; sh = s; w = s; h = s; }
+      if (op === 'rotate') { c.width = h; c.height = w; } else { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d');
+      if (op === 'bright') ctx.filter = 'brightness(1.14) contrast(1.1) saturate(1.15)';
+      else if (op === 'warm') ctx.filter = 'sepia(0.24) saturate(1.25) brightness(1.05)';
+      else if (op === 'bw') ctx.filter = 'grayscale(1) contrast(1.15)';
+      if (op === 'rotate') { ctx.translate(h / 2, w / 2); ctx.rotate(Math.PI / 2); ctx.drawImage(im, -w / 2, -h / 2); }
+      else { ctx.drawImage(im, sx, sy, sw, sh, 0, 0, w, h); }
+      const outUrl = c.toDataURL('image/jpeg', 0.9);
+      const edited = { dataUrl: outUrl, mimeType: 'image/jpeg', base64: outUrl.split(',')[1] || '' };
+      aiPendingImg = edited; aiLastImg = edited;
+      aiShowImgPrev();
+      const labels = { bright: 'שיפרתי בהירות וצבעים ✨', warm: 'הוספתי גוון חם ☀️', bw: 'המרתי לשחור-לבן 🖤', square: 'חתכתי לריבוע 1:1 ✂️', rotate: 'סובבתי ב־90° ↻' };
+      aiMsgs.push({
+        role: 'ai',
+        text: labels[op] || 'התמונה עודכנה!',
+        img: outUrl,
+        chips: [{ label: '➕ העלה למודעה', act: 'editImg:pub' }, { label: '✨ שפר עוד', act: 'editImg:bright' }, { label: '↻ סובב', act: 'editImg:rotate' }]
+      });
+      aiRenderMsgs();
+    };
+    im.src = src.dataUrl;
+  }
+  window._siteAiEditImg = _siteAiEditImg;
+  window.mkPubEditInAi = () => {
+    const imgs = (typeof mkPub !== 'undefined' && mkPub && Array.isArray(mkPub.images)) ? mkPub.images : [];
+    if (!imgs.length) {
+      if (typeof showCopyToast === 'function') showCopyToast('צרפו קודם תמונה למודעה כדי לערוך אותה בצ׳אט');
+      return;
+    }
+    const dataUrl = imgs[0];
+    aiPendingImg = { dataUrl, mimeType: 'image/jpeg', base64: (dataUrl.split(',')[1] || '') };
+    aiLastImg = aiPendingImg;
+    aiToggle(true);
+    aiShowImgPrev();
+    aiMsgs.push({
+      role: 'ai',
+      text: 'טענתי את תמונת ההעלאה שלך! בחר עריכה מהירה למטה או כתוב לי מה לשפר, ובסיום לחץ על **"➕ העלה למודעה"**:',
+      img: dataUrl,
+      chips: [{ label: '✨ שפר תמונה', act: 'editImg:bright' }, { label: '☀️ טון חם', act: 'editImg:warm' }, { label: '🖤 שחור-לבן', act: 'editImg:bw' }, { label: '✂️ חתוך לריבוע', act: 'editImg:square' }, { label: '➕ החזר למודעה', act: 'editImg:pub' }]
+    });
+    aiRenderMsgs();
+  };
   function aiReadImgFile(file) {
     if (!file || !file.type || !file.type.startsWith('image/')) return;
     const reader = new FileReader();
@@ -44761,7 +45560,21 @@ Object.assign(window, { mgmtOpen, mgmtRender, mgmtToggleMoney, mgmtSetRange, mgm
     inp.value = '';
     aiPendingImg = null;
     aiShowImgPrev();
+    if (img) aiLastImg = img;
     aiMsgs.push({ role: 'user', text: rawQ || '📎 תמונה מצורפת', img: img ? img.dataUrl : '', chips: [] });
+    if (rawQ === '/' || /^פעולות$/i.test(rawQ)) {
+      aiMsgs.push({ role: 'ai', text: 'מה תרצה לעשות באתר?', chips: [{ label: '➕ העלאת מודעה חדשה', act: 'nav:pub' }, { label: '✏️ עריכת ההעלאות שלי', act: 'my:uploads' }, { label: '✨ שפר תמונה', act: 'editImg:bright' }, { label: '🏢 חדר 3D', act: 'nav:other2' }] });
+      aiRenderMsgs();
+      return;
+    }
+    if (/ערוך.*(העלא|מודע)|ההעלאות שלי|המודעות שלי/.test(rawQ)) { aiRunAction('my:uploads'); return; }
+    if (/(שפר|תשפר|ערוך|תערוך|פילטר).*(תמונה)|שחור\s*לבן|ש\/ל|סובב|חתוך.*ריבוע|טון\s*חם/.test(rawQ) && (img || aiLastImg)) {
+      if (img) aiPendingImg = img;
+      const op = /שחור\s*לבן|ש\/ל/.test(rawQ) ? 'bw' : /סובב/.test(rawQ) ? 'rotate' : /ריבוע|חתוך/.test(rawQ) ? 'square' : /חם/.test(rawQ) ? 'warm' : 'bright';
+      _siteAiEditImg(op);
+      return;
+    }
+    if (/^(העלה|פרסם).*(תמונה|מודעה)/.test(rawQ) && (img || aiLastImg)) { _siteAiEditImg('pub'); return; }
     if (aiMode !== 'site') {
       aiMsgs.push({ role: 'ai', text: '•••', chips: [], _typing: true });
     }
@@ -44841,6 +45654,7 @@ Object.assign(window, { mgmtOpen, mgmtRender, mgmtToggleMoney, mgmtSetRange, mgm
   }
   window._siteAiToggle = aiToggle;
   window._siteAiSetMode = m => { aiMode = (m === 'webllm' || m === 'gemini' || m === 'connected') ? m : 'site'; };
+  window._aiGeminiReply = aiGeminiReply;
 
   function initAiFab() {
     if (document.getElementById('site-ai-fab') || !document.body) return;
