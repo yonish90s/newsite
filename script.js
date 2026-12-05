@@ -34983,15 +34983,7 @@ function cartBadge() {
   const n = cartCount(), sum = Math.round(cartSum());
   // בכפתור העגלה בכותרת: הסכום שבסל (בלי סכום — מספר הפריטים)
   document.querySelectorAll('.cart-hdr-n').forEach(b => { b.textContent = sum > 0 ? '₪' + sum.toLocaleString('he-IL') : (n || ''); b.classList.toggle('is-sum', sum > 0); b.hidden = !n; });
-  let f = document.getElementById('cart-fab');   // בטלפון: כפתור העגלה קבוע בשורה העליונה
-  if (!f) {
-    f = document.createElement('button');
-    f.id = 'cart-fab'; f.type = 'button'; f.setAttribute('onclick', 'cartOpen()'); f.setAttribute('aria-label', 'העגלה שלי');
-    f.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.6 12h11l2-8H6"/></svg><b></b>';
-    document.body.appendChild(f);
-  }
-  f.querySelector('b').textContent = sum > 0 ? '₪' + sum.toLocaleString('he-IL') : (n || '');
-  f.classList.toggle('is-sum', sum > 0);
+  // כפתור עגלה צף הוסר: בטלפון העגלה נמצאת בשורת הטאבים העליונה ("עגלה")
   try { if (typeof mtSync === 'function') mtSync(); } catch (e) {}
 }
 function cartRender() {
@@ -35024,13 +35016,21 @@ function cartRender() {
       </div></span>
     </div>`;
   };
-  box.querySelector('.cart-body').innerHTML = lines.length ? (shipBar + sellerNames.map(sName => {
+  // השכרות ברשימה (הוספה מעמוד מודעה שלא ניתנת לקנייה ישירה) — מוצגות בתוך העגלה עצמה
+  const rentLines = rentListGet().map(x => ({ ...x, r: rentFind(x.id) })).filter(x => x.r);
+  const rentHTML = rentLines.length ? `<div class="cart-seller-grp">השכרות · ${rentLines.length} פריטים</div>` + rentLines.map(l => `<div class="cart-row">
+      <span class="cart-th">${l.r.img ? `<img src="${escHtml(l.r.img)}" alt="">` : PRODUCT_ICON}</span>
+      <span class="cart-tx"><b>${escHtml(l.r.title || '')}</b><small>${escHtml(rentPriceShort(l.r).replace(/<s[^>]*>.*?<\/s>/g, '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' '))} · ${escHtml(l.r.owner || '')}</small></span>
+      ${qtyDDHTML(l.qty, [...new Set(rentQtyOpts(l.r).concat([l.qty]))].sort((a, b) => a - b), n => `rentListQty('${artEsc(l.id)}',${n})`, `rentListQty('${artEsc(l.id)}',0)`)}
+    </div>`).join('') : '';
+  box.querySelector('.cart-body').innerHTML = (lines.length || rentLines.length) ? (shipBar + sellerNames.map(sName => {
     const grp = bySeller[sName];
     const gQty = grp.reduce((a, x) => a + x.qty, 0);
     return `${sellerNames.length > 1 || grp.some(x => x.p.seller) ? `<div class="cart-seller-grp">מ־<b>${escHtml(sName)}</b> · ${gQty} פריטים</div>` : ''}${grp.map(renderRow).join('')}`;
-  }).join('')) : `<div class="cart-empty">העגלה ריקה<br><button type="button" class="ms-btn" onclick="cartClose(); navigateToPage('page-rent-main')">לשוק</button></div>`;
+  }).join('') + rentHTML) : `<div class="cart-empty">העגלה ריקה<br><button type="button" class="ms-btn" onclick="cartClose(); navigateToPage('page-rent-main')">לשוק</button></div>`;
   const couponHTML = lines.length ? `<div class="cart-coupon-row"><input id="cart-coupon-in" type="text" dir="ltr" placeholder="קוד קופון (אופציונלי)"><button type="button" onclick="cartApplyCoupon()">החל</button></div>` : '';
-  box.querySelector('.cart-foot').innerHTML = lines.length ? `${couponHTML}<div class="co-line co-total"><span>${lines.some(l => l.p.seller) ? 'סה״כ כולל מוכרים' : 'סה״כ (משלוח: ₪25 / איסוף חינם)'}</span><span>${coMoney(sub)}</span></div><div class="cart-foot-acts"><button type="button" class="ms-btn"${lines.every(l => l.p.seller) ? ' hidden' : ''} onclick="cartClose(); cartCheckout()">לתשלום</button><button type="button" class="cart-clear-half cart-clear-link" onclick="cartClearAll(this)">ניקוי הסל</button></div>` : '';
+  box.querySelector('.cart-foot').innerHTML = lines.length ? `${couponHTML}<div class="co-line co-total"><span>${lines.some(l => l.p.seller) ? 'סה״כ כולל מוכרים' : 'סה״כ (משלוח: ₪25 / איסוף חינם)'}</span><span>${coMoney(sub)}</span></div><div class="cart-foot-acts"><button type="button" class="ms-btn"${lines.every(l => l.p.seller) ? ' hidden' : ''} onclick="cartClose(); cartCheckout()">לתשלום</button><button type="button" class="cart-clear-half cart-clear-link" onclick="cartClearAll(this)">ניקוי הסל</button></div>${rentLines.length ? '<button type="button" class="ms-btn" onclick="rentListSend(this)">שליחת בקשות השכרה</button>' : ''}`
+    : (rentLines.length ? '<button type="button" class="ms-btn" onclick="rentListSend(this)">שליחת בקשות השכרה</button>' : '');
 }
 function cartSaveForLater(id) {
   const c = cartGet();
@@ -38089,7 +38089,7 @@ function dlsSqHTML(o, me, demo, myTurn) {
   const it = !isDemo && o.itemId && typeof mktAll === 'function' ? mktAll().find(x => x.shId === o.itemId || x.id === o.itemId) : null;
   const img = o.img || (demo ? ({ d2: 'rent/u-sofa.jpg?v=2', d3: 'rent/u-bike.jpg?v=2', d4: 'rent/u-fridge.jpg?v=2' })[o.id] || '' : (dealImages(o)[0] || ''));
   const st = o.status === 'accepted' || o.status === 'signed' ? ['אושרה', 'ok'] : o.status === 'rejected' ? ['נדחתה', 'no'] : o.status === 'counter' ? ['הצעה נגדית', 'deal'] : [myTurn ? 'ממתינה לך' : 'ממתינה', 'wait'];
-  const act = (kind, label, fn) => `<button type="button" class="dls-b ${kind}" title="${label}" aria-label="${label}" onclick="event.stopPropagation(); ${fn}">${OFX_IC[kind]}</button>`;
+  const act = (kind, label, fn) => `<button type="button" class="dls-b ${kind}" title="${label}" aria-label="${label}" onclick="event.stopPropagation(); ${fn}">${OFX_IC[kind]}<span class="dls-bl">${label}</span></button>`;
   const dmAct = k => `ofxDemo('${k}', '${artEsc(o.id)}', '${artEsc(o.title || '')}', ${Number(o.price) || 0})`;
   const btns = myTurn ? `<span class="dls-acts">${act('no', 'דחייה', demo ? dmAct('no') : `offerDecide('${artEsc(o.id)}','rejected')`)}${act('deal', 'משא ומתן', demo ? dmAct('deal') : `offerCounter('${artEsc(o.id)}')`)}${act('ok', 'אישור', demo ? dmAct('ok') : `offerDecide('${artEsc(o.id)}','accepted')`)}</span>` : '';
   const was = it && Number(it.price) > 0 && Number(it.price) !== Number(o.price) ? `<s class="mk-was">₪${Number(it.price).toLocaleString('he-IL')}</s>` : '';
@@ -39515,7 +39515,7 @@ function rentDetailHTML(r) {
       </div>
     </div>`;
   })();
-  const addCartBtn = `<button type="button" class="mk-add-cart-btn" onclick="${cartBtn ? `rentCartAdd('${artEsc(r.id)}')` : `rentQtyStep('${artEsc(r.id)}', 1)`}">🛒 הוסף לעגלה</button>`;
+  const addCartBtn = `<button type="button" class="mk-add-cart-btn" onclick="${cartBtn ? `rentCartAdd('${artEsc(r.id)}')` : `rentListAdd('${artEsc(r.id)}')`}">🛒 הוסף לעגלה</button>`;
   const galActs = `<div class="mp-btns mk-acts mk-galacts mk-pills-row">
             ${addCartBtn}
             ${stepperHTML}
